@@ -42,9 +42,10 @@ test("React handles a failed request, prevents another tap and persists a retry"
   await resetProfile(page);
   await expect(page.getByText("React ready")).toBeVisible();
   const target = "**/authors/7/follow";
+  const error = page.getByRole("article").getByRole("alert");
   await page.route(target, route => route.fulfill({ status: 503 }), { times: 1 });
   await follow(page).click();
-  await expect(page.getByRole("alert")).toContainText("Could not confirm");
+  await expect(error).toContainText("Could not confirm");
   await expect(follow(page)).toBeEnabled();
 
   let release!: () => void;
@@ -64,7 +65,7 @@ test("React handles a failed request, prevents another tap and persists a retry"
   expect(response.request().headers().accept).toBe("application/json");
   expect(response.status()).toBe(200);
   await expect(following(page)).toBeDisabled();
-  await expect(page.getByRole("alert")).toHaveCount(0);
+  await expect(error).toHaveCount(0);
   await page.reload();
   await expect(following(page)).toBeDisabled();
 });
