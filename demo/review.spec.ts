@@ -65,7 +65,7 @@ test.describe("server-rendered profile", () => {
 
   test("a native POST redirects and the server renders Following", async ({ page }) => {
     await resetProfile(page);
-    await expect(page.getByText("Native form")).toBeVisible();
+    await expect(page.getByText("Native form", { exact: true })).toBeVisible();
     const submitted = page.waitForResponse("**/authors/7/follow");
     await follow(page).click();
     const response = await submitted;
@@ -78,7 +78,7 @@ test.describe("server-rendered profile", () => {
 
 test("React handles a failed request, prevents another tap and persists a retry", async ({ page }) => {
   await resetProfile(page);
-  await expect(page.getByText("React ready")).toBeVisible();
+  await expect(page.getByText("React ready", { exact: true })).toBeVisible();
   const target = "**/authors/7/follow";
   const error = page.getByRole("article").getByRole("alert");
   await page.route(target, route => route.fulfill({ status: 503 }), { times: 1 });
