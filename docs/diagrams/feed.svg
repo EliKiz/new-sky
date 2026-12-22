@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="346" viewBox="0 0 520 173" role="img"><title>Two subscription paths merge into one chronological page of unique posts.</title>
+<rect x="0" y="0.0" width="520" height="173" fill="#f2f6f8" rx="7"/>
+<text x="16" y="21.0" fill="#006c61" font-size="9.8" font-family="Courier New, monospace" font-weight="700" text-anchor="start">POST /posts</text>
+<rect x="16" y="31.0" width="106" height="39" fill="#132e42" rx="4"/>
+<text x="69.0" y="48.5" fill="#ffffff" font-size="10.6" font-family="Arial, Helvetica, sans-serif" font-weight="700" text-anchor="middle">FastAPI</text>
+<text x="69.0" y="61.5" fill="#ffffff" font-size="9.4" font-family="Arial, Helvetica, sans-serif" font-weight="400" text-anchor="middle">validate media</text>
+<polyline points="122,51.0 154,51.0" stroke="#506a79" stroke-width="1.4" fill="none"/>
+<polyline points="149.76372444493293,48.34406901039557 154,51.0 149.76372444493293,53.65593098960443" stroke="#506a79" stroke-width="1.4" fill="none"/>
+<rect x="156" y="31.0" width="139" height="39" fill="#dfebff" rx="4"/>
+<text x="225.5" y="48.5" fill="#21559d" font-size="10.6" font-family="Arial, Helvetica, sans-serif" font-weight="700" text-anchor="middle">posts</text>
+<text x="225.5" y="61.5" fill="#21559d" font-size="9.4" font-family="Arial, Helvetica, sans-serif" font-weight="400" text-anchor="middle">id, author_id, published_at</text>
+<polyline points="295,51.0 333,51.0" stroke="#506a79" stroke-width="1.4" fill="none"/>
+<polyline points="328.7637244449329,48.34406901039557 333,51.0 328.7637244449329,53.65593098960443" stroke="#506a79" stroke-width="1.4" fill="none"/>
+<rect x="335" y="31.0" width="169" height="39" fill="#dfebff" rx="4"/>
+<text x="419.5" y="48.5" fill="#21559d" font-size="10.6" font-family="Arial, Helvetica, sans-serif" font-weight="700" text-anchor="middle">post_categories</text>
+<text x="419.5" y="61.5" fill="#21559d" font-size="9.4" font-family="Arial, Helvetica, sans-serif" font-weight="400" text-anchor="middle">post_id, category_id, published_at</text>
+<text x="504" y="21.0" fill="#21559d" font-size="8.7" font-family="Arial, Helvetica, sans-serif" font-weight="700" text-anchor="end">ONE TRANSACTION</text>
+<text x="16" y="92.0" fill="#006c61" font-size="9.8" font-family="Courier New, monospace" font-weight="700" text-anchor="start">GET /feed</text>
+<rect x="16" y="103.0" width="148" height="25" fill="#ffffff" rx="4"/>
+<text x="90.0" y="118.90000000000003" fill="#132e42" font-size="10.6" font-family="Arial, Helvetica, sans-serif" font-weight="700" text-anchor="middle">author_follows</text>
+<rect x="16" y="135.0" width="148" height="25" fill="#ffffff" rx="4"/>
+<text x="90.0" y="150.90000000000003" fill="#132e42" font-size="10.6" font-family="Arial, Helvetica, sans-serif" font-weight="700" text-anchor="middle">category_follows</text>
+<rect x="200" y="103.0" width="123" height="25" fill="#dfebff" rx="4"/>
+<text x="261.5" y="118.90000000000003" fill="#21559d" font-size="10.6" font-family="Arial, Helvetica, sans-serif" font-weight="700" text-anchor="middle">Posts by author</text>
+<rect x="200" y="135.0" width="123" height="25" fill="#dfebff" rx="4"/>
+<text x="261.5" y="150.90000000000003" fill="#21559d" font-size="10.6" font-family="Arial, Helvetica, sans-serif" font-weight="700" text-anchor="middle">Posts by category</text>
+<polyline points="164,115.5 198,115.5" stroke="#506a79" stroke-width="1.4" fill="none"/>
+<polyline points="193.76372444493293,112.84406901039557 198,115.5 193.76372444493293,118.15593098960443" stroke="#506a79" stroke-width="1.4" fill="none"/>
+<polyline points="323,115.5 345,115.5 345,131.5 367,131.5" stroke="#006c61" stroke-width="1.4" fill="none"/>
+<polyline points="362.7637244449329,128.84406901039557 367,131.5 362.7637244449329,134.15593098960443" stroke="#006c61" stroke-width="1.4" fill="none"/>
+<polyline points="164,147.5 198,147.5" stroke="#506a79" stroke-width="1.4" fill="none"/>
+<polyline points="193.76372444493293,144.84406901039557 198,147.5 193.76372444493293,150.15593098960443" stroke="#506a79" stroke-width="1.4" fill="none"/>
+<polyline points="323,147.5 345,147.5 345,131.5 367,131.5" stroke="#006c61" stroke-width="1.4" fill="none"/>
+<polyline points="362.7637244449329,128.84406901039557 367,131.5 362.7637244449329,134.15593098960443" stroke="#006c61" stroke-width="1.4" fill="none"/>
+<rect x="369" y="105.0" width="135" height="53" fill="#d4f1e9" rx="4"/>
+<text x="436.5" y="129.5" fill="#006c61" font-size="10.6" font-family="Arial, Helvetica, sans-serif" font-weight="700" text-anchor="middle">Unique post IDs</text>
+<text x="436.5" y="142.5" fill="#006c61" font-size="9.4" font-family="Arial, Helvetica, sans-serif" font-weight="400" text-anchor="middle">newest first · return 20</text>
+</svg>
