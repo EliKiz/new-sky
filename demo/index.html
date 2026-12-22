@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en" data-api="off" data-followed="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>New Sky · Feed lab</title>
+<style>
+:root{--ink:#132d43;--muted:#526b7e;--line:#dce4eb;--teal:#006b60;--mint:#e0f5ef;--blue:#2058af;color:var(--ink);background:#f3f6f9;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+*{box-sizing:border-box}body,h1,h2,h3,p{margin:0}button,input,select{font:inherit;color:inherit}button,select,input[type=text]{border-radius:9px;background:white;border:1px solid #cdd9e1;padding:9px 15px}button,select{cursor:pointer}button{font-weight:600;font-size:.94rem}button:disabled{opacity:.55;cursor:default}button:hover:not(:disabled){background:#ecf2f7}button.primary{background:var(--ink);color:white;border-color:transparent}button.primary:hover:not(:disabled){background:#224965}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #6ba8ff;outline-offset:3px}label{cursor:pointer}
+main,.wrap{max-width:1120px;width:92%;margin:auto}header{background:white;border-bottom:1px solid var(--line)}.row,.brand,nav,.actions,.who{display:flex;align-items:center;gap:12px}.row{justify-content:space-between}.brand{font-size:1.32rem;letter-spacing:-.8px;font-weight:750}.brand svg{width:37px}.brand span{font-size:.88rem;color:var(--muted);letter-spacing:0;font-weight:500;padding-left:15px;border-left:1px solid var(--line)}
+header .row{height:76px}nav{gap:32px;overflow:auto}nav button{white-space:nowrap;border:0;border-radius:0;font-size:.97rem;color:var(--muted);border-bottom:3px solid transparent;padding:12px 0;background:none}nav button:hover:not(:disabled){background:none;color:var(--teal)}nav button[aria-pressed=true]{color:var(--teal);border-color:currentColor}
+h1{font-size:clamp(1.7rem,3vw,2.2rem);line-height:1.2;letter-spacing:-1.2px}h2{font-size:1.2rem;letter-spacing:-.4px}h3{font-size:1.02rem}p{margin-top:6px;color:var(--muted)}small,.sub{color:var(--muted);font-size:.88rem}.intro{margin:30px 0 23px}.grid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(320px,1fr);gap:23px;align-items:start}.card{border:1px solid var(--line);border-radius:16px;background:white;overflow:hidden;padding:24px;box-shadow:0 3px 9px #122a4210;margin-bottom:18px}
+.post{padding:0}.post .row,.caption{padding:17px 21px}.avatar{border-radius:50%;display:grid;place-items:center;background:#dcebf9;color:#275a89;font-size:.9rem;font-weight:bold;width:42px;height:42px}.who small{display:block}.art{display:block;width:100%;background:#aad7df}
+.tag{display:inline-block;border-radius:6px;padding:3px 8px;font-weight:600;color:var(--teal);background:var(--mint);font-size:.82rem}.tag[data-warn]{color:#945300;background:#fff0d8}
+.code,output{font-family:ui-monospace,Menlo,monospace;font-size:.87rem}hr{border:0;border-top:1px solid var(--line);margin:18px 0}aside label,.control{display:flex;align-items:center;justify-content:space-between;padding:8px 0;gap:10px}input[type=checkbox]{accent-color:var(--teal);width:19px;height:19px}aside h3{margin:17px 0 4px;font-size:.84rem;text-transform:uppercase;color:var(--muted);letter-spacing:1px}.actions{flex-wrap:wrap;margin-top:18px;gap:9px}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0}.metrics strong{font-size:1.9rem;font-weight:650;letter-spacing:-1px;display:block;line-height:1.2}.dark{background:#123248;color:white;border-color:transparent}.dark p,.dark small{color:#c1d6e3}.dark strong{color:#91efcf}
+.dot{width:8px;height:8px;background:#29917e;border-radius:100%;display:inline-block;margin-right:7px}select{width:100%;margin-top:6px;font-size:.97rem}.runs{margin-top:15px;display:grid;grid-template-columns:repeat(10,1fr);gap:5px}.runs i{height:16px;border-radius:3px;background:#e6edf2}.runs .HIT{background:#139c85}.runs .STALE{background:#ed9f41}.runs .BYPASS{background:#8265af}.runs .MISS,.runs .EXPIRED{background:#4982d4}.runs .ERROR{background:#d45252}
+.trace{font-size:.91rem;display:grid;grid-template-columns:1fr auto;gap:9px;margin-top:18px}.trace b{font-variant-numeric:tabular-nums}.caption h2{font-size:1.38rem}.panel{padding:16px;background:#f0f5fa;border-radius:10px;margin-top:20px}.panel p{margin:0;color:var(--ink)}.tip{font-size:.9rem;line-height:1.5;color:var(--muted);margin-top:14px}.chart{height:11px;background:#eff3f6;border-radius:5px;overflow:hidden;margin-top:7px}.chart div{height:100%;background:var(--teal);border-radius:5px}section{padding-bottom:25px}dialog{width:min(460px,92vw);border:1px solid var(--line);padding:25px;border-radius:16px;color:var(--ink)}dialog::backdrop{background:#102d4966}dialog label,dialog input[type=text]{display:block;width:100%;margin-top:10px}dialog input[type=checkbox]{vertical-align:middle;margin:0 9px 0 0}button.wide{width:100%;margin-top:16px}
+[hidden]{display:none!important}#mode{display:flex;align-items:center}#followBtn{min-width:120px}#followBtn:disabled{opacity:1;color:var(--teal);background:var(--mint)}
+@media(max-width:780px){.grid{display:flex;flex-direction:column;gap:0}.grid>*{width:100%}.grid aside{order:-1}.brand span{display:none}nav{gap:20px}.intro{margin:21px 0 16px}.card:not(.post){padding:18px}#mode{font-size:.79rem}header .row{height:64px}.intro.row{flex-wrap:wrap}nav button{font-size:.88rem}.metrics strong{font-size:1.5rem}.actions button{flex:auto}.row{flex-wrap:wrap}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<div class="row">
+<div class="brand"><svg viewBox="0 0 40 38" aria-hidden="true"><path d="M1 32 17 4l5 9-11 19z" fill="#32b9a1"/><path d="M14 32 27 9l13 23H29l-3-6-3 6z" fill="#163b52"/></svg>New Sky <span>Feed lab</span></div>
+<div class="who"><small id="mode"><i class="dot"></i>Offline model</small><button id="reset">Reset</button></div>
+</div>
+<nav aria-label="Scenarios"><button data-view="feed">My feed</button><button data-view="cache">Guest cache</button><button data-view="timing">Timeouts</button><button data-view="follow">Early follow</button></nav>
+</div></header>
+<main>
+<section id="feed">
+<div class="intro row"><div><h1>My feed</h1><p>Change a subscription and watch which posts stay.</p></div><button class="primary" id="publish">＋ New post</button></div>
+<div class="grid">
+<div><div id="posts"></div><button id="more" hidden>Load more</button></div>
+<aside>
+<div class="card"><div class="row"><h2>Subscriptions</h2><button id="clear">Clear all</button></div>
+<div id="choices"></div></div>
+<div class="card dark"><h2>Read path</h2><div class="metrics" id="counts" aria-live="polite"></div><p id="why"></p></div>
+</aside></div></section>
+<section id="cache" hidden>
+<div class="intro"><h1>Guest cache</h1><p>Compare a cold render, a warm hit and an expired copy during an outage.</p></div>
+<div class="grid"><div>
+<div class="card"><div class="row"><h2>Request trace</h2><span class="code">GET /posts/42</span></div>
+<div class="metrics" id="summary"></div><div class="runs" id="runs"></div>
+<p class="tip">Each block is one request. Blue renders the page, green reuses it, amber serves an expired copy and purple bypasses the cache.</p>
+<hr><div class="row"><h3>Last response</h3><span class="tag" id="result">Ready</span></div>
+<div class="trace" id="trace" aria-live="polite"></div><div class="panel"><p id="explain"></p></div>
+</div></div>
+<aside><div class="card"><h2>Request controls</h2>
+<label for="role">Viewer</label><select id="role"><option value="guest">Guest</option><option value="user">Signed in</option></select>
+<label for="source">Origin response</label><select id="source"><option value="slow-thread">Comments delayed · 3 s</option><option value="ok">Healthy</option><option value="500">500 · Internal error</option><option value="503">503 · Unavailable</option></select>
+<div class="actions"><button class="primary" id="burst">Run 50 requests</button><button id="one">Send one</button></div>
+<div class="actions"><button id="expire">Expire copy</button><button id="purge">Clear cache</button></div>
+<hr><p class="tip" id="cacheInfo"></p><p class="tip">This browser models the proxy. Run the NGINX test for real cache headers.</p>
+</div></aside></div></section>
+<section id="timing" hidden>
+<div class="intro"><h1>Request timeouts</h1><p>Post data and comments load in parallel. Only the post and author are required.</p></div>
+<div class="grid"><div class="card"><div class="row"><h2>Post #42</h2><span id="http" class="tag">Ready</span></div>
+<div id="bars"></div><div class="panel"><p aria-live="polite" id="timeResult">Choose a delay to test the response.</p></div><button id="retry" class="wide" hidden>Restore service and load comments</button></div>
+<aside><div class="card"><h2>Simulated upstreams</h2><label for="delay">Delay</label><select id="delay"><option value="slow-thread">Comments · 3 seconds</option><option value="slow-post">Post · 3 seconds</option><option value="ok">Healthy</option></select><button id="request" class="primary wide">Load post</button><p class="tip">One attempt per service. The 200 ms comments budget sits inside the 350 ms page-data deadline.</p></div></aside>
+</div></section>
+<section id="follow" hidden>
+<div class="intro"><h1>Follow before hydration</h1><p>Try the button during the five-second wait, then repeat after the handler attaches.</p></div>
+<div class="grid"><div class="card"><div class="row"><div class="who"><span class="avatar">MP</span><div><h2>Mina Park</h2><small>Trail photographer</small></div></div>
+<form method="post" action="/api/authors/7/follow" id="followForm"><input type="hidden" name="csrf" value="offline-token"><button type="submit" class="primary" id="followBtn">Follow</button></form></div>
+<div id="cover" style="margin:22px -24px -24px"></div></div>
+<aside><div class="card"><h2>Interaction timeline</h2><hr><div id="phase"></div><div class="chart"><div id="progress"></div></div><p id="followMsg" aria-live="polite" class="tip"></p><button class="wide" id="again">Restart 5 s delay</button></div></aside></div>
+</section>
+<dialog id="compose"><form id="newPost"><h2>Publish a post</h2><label>Title<input type="text" name="title" required maxlength="90" value="Along the river at dawn"></label><label>Author<select name="author"><option>Mina Park</option><option>Alex Cole</option><option>Jon Wu</option></select></label><div id="topics"></div><div class="actions"><button type="submit" class="primary">Publish</button><button type="button" id="cancel">Cancel</button></div></form></dialog>
+</main>
+<noscript><p class="wrap">The local FastAPI server supports native submission at /profiles/7. Enable JavaScript for the interactive controls.</p></noscript>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const live = document.documentElement.dataset.api === 'on';
+const csrf = $('followForm').elements.csrf.value;
+if (live) $('mode').innerHTML='<i class="dot"></i>Local FastAPI';
+const safe = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const metric = (n,label) => `<div><strong>${n}</strong><small>${label}</small></div>`;
+const line = (k,v) => `<span>${k}</span><b>${v}</b>`;
+const people=['Mina Park','Alex Cole','Jon Wu'], topics=['Hiking','Photography','City life'];
+const selected = new Set([people[0], topics[0],topics[1]]);
+const records=Array.from({length:42},(_,i)=>({
+  id:42-i, author:people[i%3], tags:[[topics[0],topics[1]],[topics[1]],[topics[2]],[topics[0]]][i%4],
+  title:['First light on the ridge','Blue hour by the lake','A skyline in the mist','Notes from the trail','Where the mountains meet','The last ferry home'][i%6] + (i>=6?' · '+(42-i):'')
+}));
+let limit=20;
+function scene(id) {
+ const [a,b,c,d,e]=[['#789dc6','#ffd7a0','#b58374','#466585','#163952'],['#639eb1','#ffe1ad','#789997','#335e70','#10383b'],['#7f86b8','#ffc7aa','#a888a1','#525884','#282f53']][id%3];
+ const ridge=(i,y,h)=> Array.from({length:70},(_,n)=>`${n*12},${(y+h*(.44*Math.cos(n*.24+i)+.27*Math.sin(n*.62+i)+.12*Math.sin(n*1.9+i)+.07*Math.cos(n*3.2))).toFixed(1)}`).join(' ');
+ return `<svg class="art" role="img" aria-label="Layered peaks and pine forest at sunrise" viewBox="0 0 800 310">
+ <defs><linearGradient id="sky${id}" x2="0" y2="1"><stop stop-color="${a}"/><stop offset=".62" stop-color="${b}"/><stop offset="1" stop-color="${a}"/></linearGradient></defs>
+ <path fill="url(#sky${id})" d="M0 0h800v310H0z"/>
+ <circle cx="${460+id%5*46}" cy="107" r="47" fill="#fff4cf"/>
+ <path d="M0 96q160 -11 214 0t124 1H0m376 -45q56 -10 150 0zM10 119q180 -5 218 0z" fill="white" opacity=".47"/>
+ <polygon points="0,310 ${ridge(id,159,57)} 800,310" fill="${c}" opacity=".58"/>
+ <polygon points="0,310 ${ridge(id+8,205,68)} 800,310" fill="${d}"/>
+ <path d="M0 236Q160 221 335 244T800 238V310H0" fill="${a}"/>
+ <path d="M0 224Q120 203 245 251T570 310H0M800 210Q620 269 475 310H800" fill="${e}"/>
+ ${Array.from({length:108},(_,n)=>{let x=(n*137)%806,s=Math.pow(Math.abs(x-416)/416,2), h=(13+(n*37)%111)*s;return `<path fill="${e}" transform="translate(${x} ${310-90*s}) scale(${h/100})" d="M0 -100l-10 36h4l-10 27h6l-13 32h20v21h6V-5h20L10 -37h6L6 -64h4z"/>`}).join('')}
+ <path stroke="${e}" fill="none" stroke-width="2" d="M308 77q7 -2 12 4q3 -9 12 -10m-63 2q7 -1 10 3q4 -7 12 -8m35 32q6 -1 9 4q5 -7 10 -6"/></svg>`;
+}
+function choices(){
+ $('choices').innerHTML=[people,topics].map((group,i)=>`<h3>${i?'Categories':'Authors'}</h3>`+group.map(name=>`<label>${name}<input type="checkbox" value="${name}" ${selected.has(name)?'checked':''}></label>`).join('')).join('');
+}
+function readFeed(){
+ const visible=records.map(p=>({...p,paths:[p.author,...p.tags].filter(t=>selected.has(t))})).filter(p=>p.paths.length);
+ const total=visible.reduce((s,p)=>s+p.paths.length,0);
+ $('counts').innerHTML=metric(total,'Matches')+metric(total-visible.length,'Duplicates')+metric(visible.length,'Unique posts');
+ const first=visible[0];
+ $('why').textContent=first?`Post #${first.id} matches ${first.paths.join(' + ')}. It appears once.`:'Select an author or category to populate the feed.';
+ $('posts').innerHTML=visible.slice(0,limit).map((p,i)=>`<article class="card post">
+ <div class="row"><div class="who"><span class="avatar">${p.author.split(' ').map(n=>n[0]).join('')}</span><div><b>${p.author}</b><small>Post #${p.id} · ${p.tags.join(' / ')}</small></div></div><span class="tag">${p.paths.length} ${p.paths.length===1?'match':'matches'}</span></div>
+ ${i<2?scene(p.id):''}<div class="caption"><h2>${safe(p.title)}</h2><p class="tip">Matched by ${p.paths.join(' + ')}</p></div></article>`).join('')||'<div class="card"><h2>No posts yet</h2><p>Follow an author or a category.</p></div>';
+ $('more').hidden=visible.length<=limit;
+}
+$('choices').onchange=e=>{const el=e.target;el.checked?selected.add(el.value):selected.delete(el.value);limit=20;readFeed()};
+$('clear').onclick=()=>{selected.clear();choices();readFeed()};
+$('more').onclick=()=>{limit+=20;readFeed()};
+$('topics').innerHTML=topics.map((t,i)=>`<label><input type="checkbox" name="tag" value="${t}" ${i<2?'checked':''}>${t}</label>`).join('');
+$('publish').onclick=()=>$('compose').showModal();
+$('cancel').onclick=()=>$('compose').close();
+$('newPost').onsubmit=e=>{
+ e.preventDefault();const data=new FormData(e.target),tags=data.getAll('tag'),title=data.get('title').trim();
+ if(!tags.length||!title)return alert('Enter a title and choose a category.');
+ records.unshift({id:records[0].id+1,title,author:data.get('author'),tags});
+ $('compose').close();limit=20;readFeed();
+};
+const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+async function probe(mode,priv=false) {
+ const start=performance.now();let data;
+ if(live){
+   const response=await fetch(`/probe?mode=${mode}&private=${priv}`,{cache:'no-store'});
+   if(!response.ok)throw Error('Origin offline');
+   data=await response.json();
+ }else{
+   const status=mode==='slow-post'?503:Number(mode)||200;
+   const ms=mode==='slow-thread'?200:mode==='slow-post'?350:status===200?60:15;
+   await wait(ms);
+   data={status,kind:status!==200||priv?null:mode==='slow-thread'?'shell':'complete',missing:mode==='slow-thread'};
+ }
+ return {...data,ms:Math.round(performance.now()-start)};
+}
+let entry=null, cacheBusy=false;
+const fresh=()=>entry&&entry.until>Date.now();
+function cacheInfo(){
+ $('expire').disabled=cacheBusy||!fresh();
+ $('cacheInfo').textContent=entry?`Stored ${entry.kind} · ${fresh()?Math.ceil((entry.until-Date.now())/1000)+' s fresh':'expired, available on error'}`:'No stored copy. Send a guest request to warm the cache.';
+}
+function emptyTrace(){
+ $('runs').innerHTML='<i></i>'.repeat(50);
+ $('summary').innerHTML=metric(0,'Requests')+metric(0,'Renders')+metric(0,'Hits');
+ $('result').textContent='Ready';$('result').removeAttribute('data-warn');
+ $('trace').innerHTML='';$('explain').textContent='Run 50 guest requests with delayed comments. Look for one render and 49 cache hits.';
+ cacheInfo();
+}
+$('expire').onclick=()=>{if(entry)entry.until=0;cacheInfo()};
+$('purge').onclick=()=>{entry=null;emptyTrace()};
+async function run(count){
+ if(cacheBusy)return;
+ cacheBusy=true;
+ const priv=$('role').value==='user', mode=$('source').value;
+ const controls=['one','burst','expire','purge','source','role'];
+ controls.forEach(key=>$(key).disabled=true);
+ $('result').textContent='Running…';
+ const events=[], start=performance.now();
+ let renders=0,origin='Not contacted',page,status;
+ const batch=priv?await Promise.all(Array.from({length:count},()=>probe(mode,true))).catch(()=>null):null;
+ try{
+   if(priv&&!batch)throw Error('Private request failed');
+   for(let i=0;i<count;i++){
+     if(!priv&&fresh()){events.push('HIT');page=entry.kind;status=200;continue}
+     const reply=priv?batch[i]:await probe(mode);
+     renders++;origin=String(reply.status);status=reply.status;
+     if(priv){events.push('BYPASS');page=status!==200?'Error':reply.missing?'Private shell':'Private page';continue}
+     if(status!==200){
+       if(entry&&[500,502,503,504].includes(status)){events.push('STALE');status=200;page=entry.kind}
+       else{events.push('ERROR');page='Error'}
+       continue;
+     }
+     page=reply.kind;
+     if(!page){events.push('BYPASS');page='Uncached';continue}
+     events.push(entry?'EXPIRED':'MISS');
+     entry={kind:page,until:Date.now()+(page==='shell'?5000:60000)};
+   }
+   const last=events.at(-1),hits=events.filter(e=>e==='HIT').length;
+   $('summary').innerHTML=metric(count,'Requests')+metric(renders,'Renders')+metric(hits,'Hits');
+   $('runs').innerHTML=events.map((e,i)=>`<i class="${e}" title="#${i+1} ${e}"></i>`).join('');
+   $('result').textContent=status+' · '+last;
+   $('result').toggleAttribute('data-warn',['STALE','ERROR'].includes(last));
+   $('trace').innerHTML=line('Last upstream status',origin)+line('Page served',page)+line('Batch duration',Math.round(performance.now()-start)+' ms');
+   $('explain').textContent=priv?'Private requests skip cache reads and writes.':last==='STALE'?'The origin failed. The guest still received an expired public copy.':last==='ERROR'?'No cached copy exists. The upstream error reaches the guest.':!renders?'The guest copy is still fresh. Expire it to test an origin failure.':page==='shell'?'Comments timed out. The post remains readable and the shell is fresh for 5 seconds.':'A complete guest page stays fresh for 60 seconds.';
+ }catch(error){$('result').textContent='Unavailable';$('explain').textContent='Restart the local server and try again.'}
+ finally{cacheBusy=false;controls.forEach(key=>$(key).disabled=false);cacheInfo()}
+}
+$('one').onclick=()=>run(1);$('burst').onclick=()=>run(50);
+setInterval(cacheInfo,1000);
+
+function drawBars(){
+ $('bars').innerHTML=[['Comments',200],['FastAPI',350],['Next.js fetch',450],['Render',650],['NGINX read gap',900]].map(([k,n])=>`<div class="row" style="margin-top:19px"><span>${k}</span><span class="code">${n} ms</span></div><div class="chart"><div style="width:${n/9}%;background:${n<400?'#057769':'#5281b8'}"></div></div>`).join('');
+}
+$('request').onclick=async()=>{
+ $('request').disabled=true;$('retry').hidden=true;$('http').textContent='Loading…';
+ try{
+  const data=await probe($('delay').value);
+  $('http').textContent=`${data.status} · ${data.ms} ms`;
+  $('http').toggleAttribute('data-warn',data.status!==200||data.missing);
+  $('timeResult').textContent=data.status!==200?'The required post missed its deadline. Show a retry page.':data.missing?'Post and author available. The comments call was cancelled at its deadline.':'Post, author and comments returned together.';
+  $('retry').hidden=!data.missing;
+ }catch{$('http').textContent='Connection failed';$('timeResult').textContent='Check the local server.'}
+ finally{$('request').disabled=false}
+};
+$('retry').onclick=()=>{$('delay').value='ok';$('request').click()};
+let timer,ready=false,following=document.documentElement.dataset.followed==='yes';
+function confirmed(message){
+ clearInterval(timer);following=true;
+ $('followBtn').textContent='Following';$('followBtn').disabled=true;
+ $('phase').textContent='Following Mina Park';$('progress').style.width='100%';$('followMsg').textContent=message;
+}
+function startFollow(){
+ clearInterval(timer);
+ if(following){confirmed(live?'The server confirmed your subscription.':'Following in the offline model.');return}
+ ready=false;$('followBtn').textContent='Follow';$('followBtn').disabled=false;
+ $('followMsg').textContent=live?'The native POST form already works.':'Offline mode models the native POST and redirect.';
+ const start=performance.now();
+ const tick=()=>{
+   const elapsed=performance.now()-start;
+   $('progress').style.width=Math.min(elapsed/50,100)+'%';
+   $('phase').textContent='Waiting for handler · '+(Math.max(0,5000-elapsed)/1000).toFixed(1)+' s';
+   if(elapsed>=5000){ready=true;clearInterval(timer);$('phase').textContent='Handler attached';$('followMsg').textContent='The same form now submits in place.'}
+ };tick();timer=setInterval(tick,100);
+}
+$('followForm').onsubmit=async e=>{
+ if(live&&!ready)return;
+ e.preventDefault();if(following)return;
+ const path=ready?'Enhanced submission · JSON response':'Early submission · native POST and 303 redirect';
+ clearInterval(timer);$('followBtn').disabled=true;$('again').disabled=true;
+ try{
+   if(live){
+    const r=await fetch(e.currentTarget.action,{method:'POST',headers:{Accept:'application/json'},body:new FormData(e.currentTarget)});
+    if(!r.ok||!(await r.json()).following)throw Error();
+   }
+   confirmed((live?'':'Simulated · ')+path);
+ }catch{$('followBtn').disabled=false;$('followMsg').textContent='Could not confirm. Try again.'}
+ finally{$('again').disabled=false}
+};
+async function unfollow(){
+ if(live){
+  const r=await fetch('/reset-follow',{method:'POST',headers:{'X-CSRF':csrf}});
+  if(!r.ok)throw Error('Reload the page to refresh the session.');
+ }
+ following=false;
+}
+$('again').onclick=async()=>{try{await unfollow();startFollow()}catch(e){$('followMsg').textContent=e.message}};
+$('reset').onclick=async()=>{try{await unfollow();location.href=live?'/':location.href.split('#')[0].split('?')[0];if(!live)location.reload()}catch(e){alert(e.message)}};
+const tabs=[...document.querySelectorAll('[data-view]')];
+function view(){
+ const current=tabs.find(t=>t.dataset.view===location.hash.slice(1))?.dataset.view || (live&&location.pathname==='/profiles/7'?'follow':'feed');
+ clearInterval(timer);
+ for(const tab of tabs){
+  const active=tab.dataset.view===current;
+  tab.setAttribute('aria-pressed',String(active));$(tab.dataset.view).hidden=!active;
+ }
+ if(current==='follow')startFollow();
+ window.scrollTo(0,0);
+}
+tabs.forEach(tab=>tab.onclick=()=>{if(location.hash!=='#'+tab.dataset.view)location.hash=tab.dataset.view});
+window.addEventListener('hashchange',view);
+$('cover').innerHTML=scene(81);choices();readFeed();emptyTrace();drawBars();view();
+</script>
+</body>
+</html>

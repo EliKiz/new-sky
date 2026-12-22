@@ -39,15 +39,8 @@ class Renderer(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
 
-@unittest.skipUnless(shutil.which("nginx"), "Install nginx and put it on PATH")
-class GuestCache(unittest.TestCase):
-    def setUp(self):
-        origin = self.origin = HTTPServer(("127.0.0.1", 0), Renderer)
-        origin.calls, origin.status = Counter(), {}
-        threading.Thread(target=origin.serve_forever, daemon=True).start()
-        self.addCleanup(origin.server_close)
-        self.addCleanup(origin.shutdown)
-
+class LocalProxy(unittest.TestCase):
+    def start_proxy(self, origin_port):
         with socket.socket() as sock:
             sock.bind(("127.0.0.1", 0))
             self.port = sock.getsockname()[1]
@@ -56,7 +49,7 @@ class GuestCache(unittest.TestCase):
         root = Path(temp.name)
         (root / "logs").mkdir()
         config = Path(__file__).with_name("guest-cache.conf").read_text()
-        config = config.replace("127.0.0.1:3000", f"127.0.0.1:{origin.server_port}")
+        config = config.replace("127.0.0.1:3000", f"127.0.0.1:{origin_port}")
         config = config.replace("127.0.0.1:8080", f"127.0.0.1:{self.port}")
         config = config.replace("/tmp/new-sky-cache", "cache")
         (root / "nginx.conf").write_text("""
@@ -96,6 +89,18 @@ class GuestCache(unittest.TestCase):
             return response.status, response.getheader("X-Cache"), response.read()
         finally:
             connection.close()
+
+
+@unittest.skipUnless(shutil.which("nginx"), "Install nginx and put it on PATH")
+class GuestCache(LocalProxy):
+    def setUp(self):
+        origin = self.origin = HTTPServer(("127.0.0.1", 0), Renderer)
+        origin.calls, origin.status = Counter(), {}
+        threading.Thread(target=origin.serve_forever, daemon=True).start()
+        self.addCleanup(origin.server_close)
+        self.addCleanup(origin.shutdown)
+
+        self.start_proxy(origin.server_port)
 
     def test_guest_cache(self):
         path = "/posts/1"
