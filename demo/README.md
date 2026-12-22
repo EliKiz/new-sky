@@ -14,7 +14,7 @@ Install uv or Python 3.11+ with venv and pip. Run the following from the reposit
 npm run dev
 ```
 
-The launcher installs missing Node dependencies, creates `demo/.venv` on first use and starts both services. If the lockfile changes, run `npm ci` before restarting. Use **Ctrl+C** to stop.
+The launcher installs Node dependencies on first use or when the installed Next.js version differs from the lockfile. It creates `demo/.venv` on first use and starts both services. For other dependency changes run `npm ci` before restarting. Use **Ctrl+C** to stop.
 
 ### Windows PowerShell
 
@@ -49,7 +49,7 @@ demo/.venv/bin/python examples/test_guest_cache.py
 demo/.venv/bin/python demo/test_proxy.py
 ```
 
-The last check sends 50 reads in batches of ten through NGINX to a real FastAPI HTML origin, waits for the 5-second shell to expire, tests 500 and 503, then verifies recovery. It measures cache behavior on a fixture.
+The last check sends three bursts of 50 requests with ten concurrent clients through NGINX to a real FastAPI HTML origin. It counts renders independently for a cold page, **Load comments**, and an expired page. Each client sends a different analytics cookie. The test also covers sessions, access denials, 500 and 503 fallback, and recovery.
 
 ## Run the automated checks
 

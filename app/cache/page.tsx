@@ -1,6 +1,6 @@
 import { Icon } from "../icons";
 
-const run = "https://github.com/EliKiz/new-sky/actions/runs/50970507565/job/157354457523";
+const run = "https://github.com/EliKiz/new-sky/actions/runs/50975772406/job/157371776414";
 const results = [
   ["500", "200 · STALE", "500 · BYPASS"],
   ["503", "200 · STALE", "503 · BYPASS"],
@@ -14,8 +14,8 @@ export default function Cache() {
     <div className="columns">
       <section className="stack">
         <div className="panel glass">
-          <div className="row"><h2>50 guest requests</h2><span className="chip">Recorded in CI</span></div>
-          <p>NGINX served the same post while comments took three seconds to load.</p>
+          <div className="row"><h2>Cold cache</h2><span className="chip">Recorded in CI</span></div>
+          <p>50 requests for the same post. When comments missed the 200 ms deadline, NGINX cached the post with a retry link.</p>
           <div className="chart" aria-hidden="true">
             {Array.from({ length: 50 }, (_, i) => <i key={i} />)}
           </div>
@@ -27,7 +27,7 @@ export default function Cache() {
           </dl>
         </div>
         <div className="panel glass">
-          <h2>After the copy expired</h2>
+          <h2>Origin errors after expiry</h2>
           <p>Guests could still read the public post. Signed-in requests went to the origin.</p>
           <table>
             <thead><tr><th>Origin</th><th>Guest</th><th>Signed in</th></tr></thead>
@@ -35,12 +35,15 @@ export default function Cache() {
               <tr key={code}><th>{code}</th><td className="good">{guest}</td><td>{user}</td></tr>
             )}</tbody>
           </table>
+          <p>Withdrawing the post bypassed both cache entries, even during a later 503.</p>
         </div>
       </section>
       <aside className="panel glass">
-        <h2><Icon name="cache" />Test setup</h2>
-        <p>A real NGINX proxy forwarded misses to a FastAPI HTML renderer. The test counted renders at the origin.</p>
-        <p>Five batches of ten requests hit a cold cache. Once the origin recovered, the full post replaced the stale copy.</p>
+        <h2><Icon name="cache" />After expiry</h2>
+        <p>One request refreshed the post. The other 49 received the previous copy while the update ran. The next hit included comments.</p>
+        <h2>Load comments</h2>
+        <p>50 retries shared a separate five-second entry. FastAPI rendered once and NGINX served 49 hits.</p>
+        <p>Each test used ten concurrent clients with different analytics cookies.</p>
         <a className="text-link" target="_blank" rel="noreferrer" href="https://github.com/EliKiz/new-sky/blob/master/demo/test_proxy.py">Read the test <Icon name="arrow" /></a>
       </aside>
     </div>

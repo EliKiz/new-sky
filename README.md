@@ -107,21 +107,29 @@ Only then intercept submit, request JSON and show a pending state. Confirm “Fo
 | Question | What the tests exercise |
 | --- | --- |
 | Feed | [PostgreSQL fixtures](examples/check_feed.sql) check ties, duplicates, hidden posts, unfollows and inserts between pages. A [second check](examples/compare_feed.mjs) compares every result with a full scan for 200 readers. |
-| Guest cache | [The proxy test](demo/test_proxy.py) sends 50 HTTP requests through [NGINX](examples/guest-cache.conf) to a FastAPI HTML origin and counts renders at the origin. |
+| Guest cache | [The proxy test](demo/test_proxy.py) sends three bursts of 50 HTTP requests through [NGINX](examples/guest-cache.conf) to a FastAPI HTML origin and counts renders for each burst. |
 | Timeouts | [FastAPI tests](examples/test_api.py) inject delays into the upstream calls and verify cancellation, partial responses and required-data failures. |
 | Follow | [Chromium tests](demo/review.spec.ts) open a Next.js profile with JavaScript disabled and enabled. They check the 303 redirect, pending state, failed request, retry and persisted follow. |
 
 ### Measured guest cache behavior
 
-In [this recorded run](https://github.com/EliKiz/new-sky/actions/runs/50967993411/job/157346228831), 50 guest requests in batches of ten produced **one FastAPI render, one MISS and 49 HITs**. Comments were delayed by three seconds. After the five-second copy expired, the test changed the origin response.
+In [this recorded run](https://github.com/EliKiz/new-sky/actions/runs/50975772406/job/157371776414), each burst used ten concurrent clients and 50 different analytics cookies. The cold request hit a three-second comments delay and returned a readable post with a retry link.
+
+| 50 guest requests | FastAPI renders | NGINX results |
+| --- | ---: | --- |
+| Cold post | 1 | 1 MISS, 49 HIT |
+| Load comments | 1 | 1 MISS, 49 HIT on a separate five-second key |
+| Expired post, origin healthy again | 1 | 1 EXPIRED, 49 UPDATING while the first request refreshed the page |
+
+The 98% hit rate describes the cold burst. Concurrent readers during refresh can receive the previous public copy. The first reader waits for the origin so an access denial can reach that reader.
 
 | Origin | Guest | Signed in |
 | --- | --- | --- |
 | 500 | 200 STALE | 500 BYPASS |
 | 503 | 200 STALE | 503 BYPASS |
-| Healthy again | 200 EXPIRED, then 200 HIT with comments | — |
+| 401, 403, 404 or 410 on refresh | Original status, no cached body | — |
 
-The test measures reuse of a specific HTML response. It uses FastAPI as a small HTML origin and makes no throughput claim about Next.js.
+For immediate withdrawal the test marks the path on the proxy before changing visibility. This bypasses both entries, even on a subsequent 503. See the [cache rules and invalidation limits](examples/README.md#guest-cache-boundary). The test measures HTML reuse with FastAPI as the origin. It does not measure Next.js throughput.
 
 ## Quick start
 

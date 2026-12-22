@@ -24,7 +24,7 @@ npm ci
 npm run test:feed
 ```
 
-The fixed seed produces 200 readers, 653 pages and 11,153 returned rows across readers. This checks ordering and membership. For a latency estimate, measure on representative production data with EXPLAIN (ANALYZE, BUFFERS).
+The fixed seed produces 200 readers, 653 pages and 11,153 returned rows across readers. A separate case puts 21 posts at the same microsecond. The cursor passes the timestamp back as text because a JavaScript `Date` drops the last three fractional digits and can skip the final post. For a latency estimate, measure on representative production data with EXPLAIN (ANALYZE, BUFFERS).
 
 ## Optional comments and follow requests
 
@@ -49,7 +49,11 @@ The [Next.js App Router profile](../app/profiles/7/page.tsx) renders [FollowButt
 
 ## Guest cache boundary
 
-[guest-cache.conf](guest-cache.conf) is an NGINX http-context include for a local integration test. It assumes a Next.js renderer on port 3000 and FastAPI on port 8000. The example deliberately bypasses every cookie and query string. Only narrow those exclusions after auditing personalization and routing.
+[guest-cache.conf](guest-cache.conf) is an NGINX http-context include for a local integration test. It assumes a Next.js renderer on port 3000 and FastAPI on port 8000. The tests substitute loopback ports.
+
+The demo uses only `session` for cookie authentication. A session or Authorization header bypasses both lookup and storage. A guest with `_ga` shares the anonymous page. NGINX strips incidental cookies before a shared render. If another cookie starts controlling access or personalization, add it to both the proxy and the API rules.
+
+**Load comments** requests exactly `/posts/<id>?retry=1`. This gives each post one separate five-second entry. Readers can retry immediately without hitting the original shell or forcing one render per click. Extra parameters, previews and RSC requests bypass the cache.
 
 The API opts in by post ID. A renderer checks the final HTML independently before passing on either marker. Never override a private header or cache an unfinished stream. A shell is a complete HTML document with a usable post, its author and a way to reload a missing thread.
 
@@ -59,7 +63,11 @@ The API opts in by post ID. A renderer checks the final HTML independently befor
 | Public post with unavailable comments | `shell` | `s-maxage=5` |
 | Signed-in, unauthorized, incomplete or error response | No marker | `private, no-store` |
 
-A fresh full response wins until expiry. A valid shell may then replace it for 5 seconds. On an upstream 500, 502, 503, 504, timeout or network error, NGINX can reuse an expired guest entry. The explicit [proxy_cache_use_stale](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_cache_use_stale) conditions take priority over the origin’s stale-if-error window. There is no hard 30-second cap at this proxy. Restrict this to revocable public content with reliable purge, or content safe to serve until refresh or eviction. A cold error, a private request or a 404 must never receive a stale guest fallback.
+On a cold miss, `proxy_cache_lock` lets one request render the page. After expiry the first reader waits for the origin. [Background refresh](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_cache_background_update) would send that reader the old body before seeing a 401, 403, 404 or 410. FastAPI preserves these statuses and marks the response private. Concurrent readers can still receive the old public body during that refresh (`UPDATING`).
+
+On 500, 502, 503, 504, timeout or network error, NGINX can reuse an expired guest entry. The explicit [proxy_cache_use_stale](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_cache_use_stale) conditions take priority over the origin’s stale-if-error window. There is no hard 30-second cap. A denial does not purge old entries.
+
+**Withdrawal before expiry.** The integration test simulates a publisher placing a marker at `/var/lib/new-sky/withdrawn/posts/42` in an isolated directory. NGINX checks it before lookup and bypasses both the post and its retry URL, even during an outage. This costs a local file check per request. The demo has no distributed invalidation service. For immediate revocation, block both keys on every proxy before changing visibility and keep the block until purge completes. Exclude such pages if this ordering cannot be guaranteed.
 
 ### Repeat the regression check
 
@@ -69,4 +77,5 @@ From this directory, run `python3 test_guest_cache.py` with NGINX on PATH. The t
 
 - Send 50 reads of a cold guest shell within its freshness window. Expect 1 origin render, 1 MISS and 49 HITs.
 - Warm a page and let it expire. Return 500 and 503 from the origin. The guest receives 200 STALE, while signed-in readers see the upstream status.
-- Verify that private data cannot change the cached guest body and a 404 remains a 404.
+- Verify that incidental cookies never reach the shared renderer and that sessions bypass it.
+- The FastAPI integration test also checks 50 comment retries, 50 requests after expiry, and access denials on both keys.

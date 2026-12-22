@@ -45,6 +45,9 @@ for (const [width, height] of [[1440, 960], [390, 844]]) {
       }
       if (path === "/cache") {
         await expect(page.getByText("Recorded in CI")).toBeVisible();
+        for (const name of ["Cold cache", "After expiry", "Load comments"]) {
+          await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
+        }
         await expect(page.getByText("200 · STALE")).toHaveCount(2);
       }
     }
