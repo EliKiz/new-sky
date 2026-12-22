@@ -1,5 +1,6 @@
 """Small FastAPI slice. The caller owns the HTTP clients and injects test state."""
 import asyncio
+import re
 import secrets
 from dataclasses import dataclass
 
@@ -10,9 +11,19 @@ from fastapi.responses import JSONResponse, RedirectResponse
 THREAD_TIMEOUT = httpx.Timeout(pool=0.020, connect=0.050, write=0.040, read=0.150)
 PRIVATE = {"Cache-Control": "private, no-store"}
 GUEST_REQUEST_EXCLUSIONS = {
-    "cookie", "authorization", "rsc", "next-router-prefetch", "next-router-segment-prefetch",
+    "authorization", "rsc", "next-router-prefetch", "next-router-segment-prefetch",
     "next-router-state-tree", "next-url", "purpose", "sec-purpose",
 }
+SESSION_COOKIE = re.compile(r"(?:^|;)\s*session\s*=", re.IGNORECASE)
+
+
+def guest_request(request: Request) -> bool:
+    return (
+        request.method == "GET"
+        and request.scope["query_string"] in (b"", b"retry=1")
+        and not GUEST_REQUEST_EXCLUSIONS.intersection(request.headers)
+        and not any(SESSION_COOKIE.search(value) for value in request.headers.getlist("cookie"))
+    )
 
 
 @dataclass(frozen=True)
@@ -31,6 +42,7 @@ def shareable(response: httpx.Response) -> bool:
     return (
         not directives.intersection({"private", "no-store", "no-cache"})
         and "set-cookie" not in response.headers
+        and "cookie" not in response.request.headers
         and not GUEST_REQUEST_EXCLUSIONS.intersection(response.request.headers)
         and not response.headers.get("vary")
     )
@@ -77,8 +89,9 @@ def create_app(
             return JSONResponse({"detail": "Content unavailable"}, 503, headers=PRIVATE)
 
         response = core.result()
-        if response.status_code == 404:
-            return JSONResponse({"detail": "Not found"}, 404, headers=PRIVATE)
+        # A denial or removal must never become a 503 eligible for stale fallback.
+        if 400 <= response.status_code < 500:
+            return JSONResponse({"detail": "Post unavailable"}, response.status_code, headers=PRIVATE)
         try:
             response.raise_for_status()
             post = response.json()
@@ -91,8 +104,7 @@ def create_app(
         headers = PRIVATE
         if (
             post_id in public_post_ids and post.get("id") == post_id
-            and not request.query_params
-            and not GUEST_REQUEST_EXCLUSIONS.intersection(request.headers)
+            and guest_request(request)
             and shareable(response) and public_thread
         ):
             # The renderer must independently verify that the final HTML is public.
@@ -100,7 +112,8 @@ def create_app(
             headers = {
                 "X-Guest-Cache": "shell" if shell else "complete",
                 "Cache-Control": "public, max-age=0, " + (
-                    "s-maxage=5, stale-if-error=0" if shell else "s-maxage=60, stale-if-error=30"
+                    "s-maxage=5, stale-if-error=0" if shell or request.query_params
+                    else "s-maxage=60, stale-if-error=30"
                 ),
             }
         return JSONResponse(

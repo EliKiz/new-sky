@@ -16,7 +16,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(DIR.parent / "examples"))
-from api import GUEST_REQUEST_EXCLUSIONS, PRIVATE, Session, create_app
+from api import PRIVATE, Session, create_app, guest_request
 
 Scenario = Literal["ok", "slow-thread", "slow-post", "500", "503"]
 scenario = ContextVar("scenario", default="ok")
@@ -31,6 +31,8 @@ async def upstream(request):
         await asyncio.sleep(3 if scenario.get() == "slow-thread" else 0.060)
         return httpx.Response(200, json=["That morning light!", "Adding this trail to my list."])
     await asyncio.sleep(3 if scenario.get() == "slow-post" else 0.035)
+    if scenario.get() in {"401", "403", "404", "410"}:
+        return httpx.Response(int(scenario.get()), json={})
     return httpx.Response(200, json={"id": 42, "author": "Mina Park", "title": "First light on the ridge"})
 
 
@@ -84,12 +86,13 @@ async def reset(request: Request):
     return RedirectResponse("/profiles/7", 303, headers=PRIVATE)
 
 
-async def fetch_post(mode, private=False):
+async def fetch_post(mode, private=False, retry=False):
     context = scenario.set(mode)
     try:
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=api),
                                      base_url="http://localhost") as client:
-            return await client.get("/posts/42", headers={"Cookie": "session=demo"} if private else {})
+            path = "/posts/42?retry=1" if retry else "/posts/42"
+            return await client.get(path, headers={"Cookie": "session=demo"} if private else {})
     finally:
         scenario.reset(context)
 
@@ -107,13 +110,13 @@ async def probe(mode: Scenario = "ok", private: bool = False):
 @app.get("/posts/42")
 async def article(request: Request):
     """Small HTML origin for guest-cache.conf. No session data in the HTML."""
-    private = bool(request.query_params or GUEST_REQUEST_EXCLUSIONS.intersection(request.headers))
+    private = not guest_request(request)
     mode = os.getenv("DEMO_ORIGIN", "ok")
     if mode in {"500", "503"}:
         return HTMLResponse("Try again", int(mode), headers=PRIVATE)
-    result = await fetch_post(mode, private)
+    result = await fetch_post(mode, private, retry=request.url.query == "retry=1")
     if result.status_code != 200:
-        return HTMLResponse("Try again", result.status_code, headers=PRIVATE)
+        return HTMLResponse("Post unavailable", result.status_code, headers=PRIVATE)
     data = result.json()
     body = "<h1>" + html.escape(data["post"]["title"]) + "</h1>"
     body += "<p>" + html.escape(data["post"]["author"]) + "</p>"

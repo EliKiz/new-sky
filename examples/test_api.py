@@ -108,9 +108,27 @@ class PublicPageTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((await self.api.get("/posts/42")).status_code, 503)
         self.assertEqual(self.cancelled, {"threads"})
 
-    async def test_missing_post_is_not_an_outage(self):
-        self.responses["content"] = (404, {})
-        self.assertEqual((await self.api.get("/posts/42")).status_code, 404)
+    async def test_access_denials_and_removals_are_not_outages(self):
+        for status in (401, 403, 404, 410):
+            with self.subTest(status=status):
+                self.responses["content"] = (status, {})
+                response = await self.api.get("/posts/42")
+                self.assertEqual(response.status_code, status)
+                self.assertNotIn("post", response.json())
+                self.assert_private(response)
+
+    async def test_guest_cookie_and_retry_boundaries(self):
+        for cookie in ("_ga=123", "other_session=123; preferences=blue"):
+            response = await self.api.get("/posts/42", headers={"Cookie": cookie})
+            self.assertEqual(response.headers["x-guest-cache"], "complete")
+        retry = "/posts/42?retry=1"
+        response = await self.api.get(retry, headers={"Cookie": "_ga=123"})
+        self.assertIn("s-maxage=5,", response.headers["cache-control"])
+        for cookie in ("_ga=123; session=demo", "session=", "Session = demo"):
+            self.assert_private(await self.api.get(retry, headers={"Cookie": cookie}))
+        self.assert_private(await self.api.get(retry + "&preview=1"))
+        self.clients["content"].cookies.set("session", "internal")
+        self.assert_private(await self.api.get("/posts/42"))
 
     async def test_repeated_follow_uses_one_edge(self):
         self.api.cookies.set("session", "demo")

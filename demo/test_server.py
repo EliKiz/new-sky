@@ -38,6 +38,14 @@ class LocalDemo(unittest.IsolatedAsyncioTestCase):
             r = await self.client.get("/posts/42")
             self.assertEqual(r.headers["x-guest-cache"], "complete")
             self.assertIn("s-maxage=60,", r.headers["cache-control"])
+            retry = "/posts/42?retry=1"
+            r = await self.client.get(retry, headers={"Cookie": "_ga=123"})
+            self.assertEqual(r.headers["x-guest-cache"], "complete")
+            self.assertIn("s-maxage=5,", r.headers["cache-control"])
+            for query, cookie in [(retry, "_ga=123; session=x"), (retry + "&preview=1", "_ga=x")]:
+                r = await self.client.get(query, headers={"Cookie": cookie})
+                self.assertNotIn("x-guest-cache", r.headers)
+                self.assertIn("no-store", r.headers["cache-control"])
             r = await self.client.get("/posts/42", headers={"Cookie": "session=somebody"})
             self.assertNotIn("x-guest-cache", r.headers)
             self.assertIn("no-store", r.headers["cache-control"])

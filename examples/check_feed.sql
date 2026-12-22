@@ -7,7 +7,7 @@ INSERT INTO category_follows VALUES (1, 10), (1, 20);
 
 -- One author, two categories, identical timestamps across a page boundary.
 INSERT INTO posts
-SELECT i, 2, 'photo/' || i, 'published', '2026-01-01 00:00Z'
+SELECT i, 2, 'photo/' || i, 'published', '2026-01-01 00:00:00.123456Z'
 FROM generate_series(1, 42) i;
 INSERT INTO posts VALUES (43, 2, 'hidden', 'hidden', '2026-01-02 00:00Z');
 INSERT INTO post_categories
@@ -22,12 +22,12 @@ BEGIN
     THEN RAISE EXCEPTION 'Wrong first page'; END IF;
 
     INSERT INTO posts VALUES (45, 2, 'new', 'published', '2026-01-03 00:00Z');
-    IF (SELECT array_agg(post_id) FROM pg_temp.feed(1, '2026-01-01 00:00Z', 23))
+    IF (SELECT array_agg(post_id) FROM pg_temp.feed(1, '2026-01-01 00:00:00.123456Z', 23))
         IS DISTINCT FROM ARRAY(SELECT generate_series(22, 3, -1)::bigint)
     THEN RAISE EXCEPTION 'Page shifted after insert'; END IF;
-    IF (SELECT array_agg(post_id) FROM pg_temp.feed(1, '2026-01-01 00:00Z', 3))
+    IF (SELECT array_agg(post_id) FROM pg_temp.feed(1, '2026-01-01 00:00:00.123456Z', 3))
         IS DISTINCT FROM ARRAY[2,1]::bigint[]
-        OR (SELECT has_more FROM pg_temp.feed(1, '2026-01-01 00:00Z', 3) LIMIT 1)
+        OR (SELECT has_more FROM pg_temp.feed(1, '2026-01-01 00:00:00.123456Z', 3) LIMIT 1)
     THEN RAISE EXCEPTION 'Wrong final page'; END IF;
 
     DELETE FROM author_follows WHERE user_id = 1;

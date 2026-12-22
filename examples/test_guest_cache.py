@@ -47,11 +47,14 @@ class LocalProxy(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         root = Path(temp.name)
+        self.withdrawn = root / "withdrawn"
+        (self.withdrawn / "posts").mkdir(parents=True)
         (root / "logs").mkdir()
         config = Path(__file__).with_name("guest-cache.conf").read_text()
         config = config.replace("127.0.0.1:3000", f"127.0.0.1:{origin_port}")
         config = config.replace("127.0.0.1:8080", f"127.0.0.1:{self.port}")
         config = config.replace("/tmp/new-sky-cache", "cache")
+        config = config.replace("/var/lib/new-sky/withdrawn", str(self.withdrawn))
         (root / "nginx.conf").write_text("""
             daemon off;
             master_process off;
@@ -109,9 +112,16 @@ class GuestCache(LocalProxy):
         self.assertEqual(self.origin.calls[path], 1)
         self.assertEqual(replies.count((200, "MISS", b"shell")), 1)
         self.assertEqual(replies.count((200, "HIT", b"shell")), 49)
-        for key, value in [("Cookie", "session=one"), ("Authorization", "Bearer two")]:
+        self.assertEqual(self.get(path, Cookie="_ga=123"), (200, "HIT", b"shell"))
+        for key, value in [("Cookie", "session=one"), ("Cookie", "_ga=123; session=one"),
+                           ("Cookie", "session="), ("Authorization", "Bearer two")]:
             self.assertEqual(self.get(path, **{key: value}), (200, "BYPASS", value.encode()))
         self.assertEqual(self.get(path), (200, "HIT", b"shell"))
+        # The fixture echoes any forwarded cookie. A shared miss must strip it.
+        self.assertEqual(self.get("/posts/2", Cookie="_ga=123"), (200, "MISS", b"complete"))
+        self.assertEqual(self.get("/posts/2", Cookie="_ga=456"), (200, "HIT", b"complete"))
+        for url in [path + "?preview=1", path + "?retry=1&preview=1", "/profiles/1?retry=1"]:
+            self.assertEqual(self.get(url)[1], "BYPASS")
 
         for status in (500, 503, 404):
             path = f"/posts/{status}"

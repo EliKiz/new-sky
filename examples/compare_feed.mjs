@@ -18,6 +18,15 @@ const insert = (table, rows) =>
   `INSERT INTO ${table} VALUES ${rows.map(row => '(' + row.join(',') + ')').join(',')};`;
 
 const db = new PGlite();
+// Keep all six fractional digits across the JS boundary. Date loses microseconds.
+async function page(reader, last) {
+  const columns = 'SELECT post_id, published_at::text AS published_at, has_more';
+  const result = last
+    ? await db.query(columns + ' FROM pg_temp.feed($1, $2, $3)', [reader, last.published_at, last.post_id])
+    : await db.query(columns + ' FROM pg_temp.feed($1)', [reader]);
+  return result.rows;
+}
+
 try {
   await db.exec(readFileSync(new URL('./feed.sql', import.meta.url), 'utf8'));
   await db.exec([
@@ -43,9 +52,7 @@ try {
     const actual = [];
     let last;
     do {
-      const { rows } = last
-        ? await db.query('SELECT * FROM pg_temp.feed($1, $2, $3)', [user.id, last.published_at, last.post_id])
-        : await db.query('SELECT * FROM pg_temp.feed($1)', [user.id]);
+      const rows = await page(user.id, last);
       assert.ok(rows.length <= 20);
       actual.push(...rows.map(row => row.post_id));
       last = rows.at(-1);
@@ -56,6 +63,21 @@ try {
     total += actual.length;
   }
   console.log(`Matched ${follows.length} readers, ${pages} pages, ${total} returned posts.`);
+
+  await db.exec(`
+    INSERT INTO users VALUES (301), (302);
+    INSERT INTO author_follows VALUES (301, 302);
+    INSERT INTO posts
+      SELECT id, 302, 'photo', 'published', '2026-01-01 00:00:00.123456Z'
+      FROM generate_series(1001, 1021) id;
+  `);
+  const first = await page(301);
+  assert.equal(first.length, 20);
+  assert.ok(first.at(-1).has_more);
+  const second = await page(301, first.at(-1));
+  assert.deepEqual([...first, ...second].map(row => row.post_id), ids(21, 1001).reverse());
+  assert.equal(second[0].has_more, false);
+  console.log('Microsecond cursor preserved all 21 tied posts across two pages.');
 } finally {
   await db.close();
 }

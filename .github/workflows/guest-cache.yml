@@ -39,6 +39,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm audit --audit-level=moderate
       - name: Compare every feed page with a full scan
         run: npm run test:feed
       - run: npm run build
@@ -88,7 +89,7 @@ jobs:
         run: |
           demo/.venv/bin/python -m unittest discover -s examples -p 'test_api.py' -v
           demo/.venv/bin/python -m unittest discover -s demo -p 'test_server.py' -v
-      - name: Check 50 requests, stale 500 and 503 fallback and recovery with live FastAPI
+      - name: Check cold and expired bursts, comment retries, access denials and recovery
         shell: bash
         run: |
           demo/.venv/bin/python demo/test_proxy.py | tee "$RUNNER_TEMP/proxy.txt"

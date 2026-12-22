@@ -16,7 +16,11 @@ if [ "${1:-}" = "--api" ]; then
 fi
 
 cd ..
-if [ ! -x node_modules/.bin/next ]; then
+if [ ! -x node_modules/.bin/next ] || ! node -e '
+    const installed = require("./node_modules/next/package.json").version
+    const locked = require("./package-lock.json").packages["node_modules/next"].version
+    process.exit(installed === locked ? 0 : 1)
+'; then
     npm ci
 fi
 demo/.venv/bin/python -B demo/server.py &
