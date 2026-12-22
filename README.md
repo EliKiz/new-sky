@@ -30,17 +30,17 @@ Index posts by `(author_id, published_at DESC, id DESC)`. Give links a `(post_id
 
 ## 2. One guest page for every screen
 
-Over 90% of traffic comes from guests. I would cache public HTML once per URL and let the browser adapt it to the screen. A warm page view should make zero calls to FastAPI.
+Over 90% of traffic comes from guests. I would cache public HTML once per URL and let the browser adapt it to the screen. Warm guest requests should make zero calls to FastAPI.
 
 ![NGINX serves anonymous HTML hits locally. Misses render once. Private and RSC requests bypass the shared HTML cache.](docs/diagrams/cache.svg)
 
 ### Define the cache boundary
 
-Cache only anonymous GETs for public posts, videos and profiles. Key by scheme, validated host, path and content-changing query parameters, with locale in the path. Set `proxy_cache_bypass` and `proxy_no_cache` for sessions, Authorization, RSC and prefetch. Keep user data out of Next.js shared caches too. Forward Next.js headers and the full query, including `_rsc`. Respect Vary, Set-Cookie, private and `no-store`.
+Cache only anonymous GETs for public posts, videos and profiles. Key by scheme, validated host, path and content-changing query parameters, with locale in the path. Set `proxy_cache_bypass` and `proxy_no_cache` for sessions, Authorization, RSC and prefetch. Keep user data out of Next.js caches. Forward Next.js headers and the full query, including `_rsc`. Respect Vary, Set-Cookie, private and `no-store`.
 
 ### Control misses and freshness
 
-Cache complete public 200 responses for 60 seconds as a starting point. Use `proxy_cache_lock` to collapse concurrent misses. Allow stale content for up to 30 extra seconds on upstream failures via `stale-if-error`. Purge affected URLs on edits or removal. If immediate revocation cannot be guaranteed, exclude that content. Do not cache a partial response over a complete one.
+Cache complete guest HTML for 60 s. If comments fail, cache a public post with a reload button for 5 s. Use `proxy_cache_lock` on misses. On 500/502/503/504 or network failure, `proxy_cache_use_stale` allows an expired copy until refresh, eviction or purge. Purge on edits and removal. Exclude pages requiring immediate revocation unless purge is guaranteed.
 
 ### Let the browser pick the layout
 
@@ -74,7 +74,7 @@ Set `proxy_connect_timeout` to 100 ms and `proxy_read_timeout` to 900 ms. The se
 
 No automatic retries on the render path. A retry during saturation competes with healthy requests. Allow a user-initiated GET later. Disable upstream retries for this route so the proxy cannot repeat the entire request. Track p95/p99 TTFB by cache status, timeout counts per layer, missing threads, pool waits and 5xx rates. Alert if fallback usage rises even when TTFB stays flat.
 
-> **Review case.** Inject a 3 s delay into comments on a cold URL. Expect one attempt, cancellation around 200 ms and a readable post. Verify that the partial page does not populate the guest cache.
+> **Review case.** Inject a 3 s delay on a cold post. Expect a readable post after the 200 ms comments deadline. Within 5 s, 50 identical guest reads should need one render. Retry after expiry to recover comments.
 
 ## 4. Follow before React hydrates
 

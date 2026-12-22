@@ -35,7 +35,7 @@ python3 -m venv .venv
 .venv/bin/python -m unittest -v test_api
 ```
 
-[FastAPI](api.py) takes two HTTPX clients. The tests inject mock transports and use the ASGI app directly. A three-second comments delay must yield a readable post, one cancelled request and a non-cacheable response. A slow required request must yield 503. The timeout checks cover application deadlines. Socket and pool timing need a live upstream.
+[FastAPI](api.py) takes two HTTPX clients. The tests inject mock transports and use the ASGI app directly. A three-second comments delay must yield a readable post, one cancelled request and a 5-second guest shell for an explicitly public post. A private response stays uncached. A slow required request must yield 503. The timeout checks cover application deadlines. Socket and pool timing need a live upstream.
 
 [FollowButton.tsx](FollowButton.tsx) fits a signed-in Next.js App Router profile. The server supplies the author ID, current state and session-bound CSRF token. Keep the profile private and key the component by author ID.
 
@@ -50,12 +50,20 @@ python3 -m venv .venv
 
 [guest-cache.conf](guest-cache.conf) is an NGINX http-context include for a local integration test. It assumes a Next.js renderer on port 3000 and FastAPI on port 8000. The example deliberately bypasses every cookie and query string. Only narrow those exclusions after auditing personalization and routing.
 
-The renderer must opt in with `X-Guest-Cache: complete` and `Cache-Control: public, s-maxage=60, stale-if-error=30` on complete guest HTML. Keep private, failed and partial responses out of the cache. Do not override Next.js private headers at the proxy. If the renderer cannot decide before streaming, skip the shared cache for that response.
+The API opts in by post ID. A renderer checks the final HTML independently before passing on either marker. Never override a private header or cache an unfinished stream. A shell is a complete HTML document with a usable post, its author and a way to reload a missing thread.
 
-With both upstreams running, repeat the first request and inspect `X-Cache`. Expect MISS then HIT. The last two requests must bypass the guest entry.
+| Guest HTML | X-Guest-Cache | Shared freshness |
+| --- | --- | --- |
+| Post with a loaded thread, including an empty one | `complete` | `s-maxage=60` |
+| Public post with unavailable comments | `shell` | `s-maxage=5` |
+| Signed-in, unauthorized, incomplete or error response | No marker | `private, no-store` |
 
-```sh
-curl -sS -D - -o /dev/null http://localhost:8080/profiles/7
-curl -sS -D - -o /dev/null -H 'Cookie: session=demo' http://localhost:8080/profiles/7
-curl -sS -D - -o /dev/null -H 'RSC: 1' http://localhost:8080/profiles/7
-```
+A fresh full response wins until expiry. A valid shell may then replace it for 5 seconds. On an upstream 500, 502, 503, 504, timeout or network error, NGINX can reuse an expired guest entry. The explicit [proxy_cache_use_stale](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_cache_use_stale) conditions take priority over the origin’s stale-if-error window. There is no hard 30-second cap at this proxy. Restrict this to revocable public content with reliable purge, or content safe to serve until refresh or eviction. A cold error, a private request or a 404 must never receive a stale guest fallback.
+
+### Repeat the regression check
+
+From this directory, run `python3 test_guest_cache.py` with NGINX on PATH. The test starts its own loopback origin and proxy, uses a temporary cache, and stops both. Check that it reports a pass rather than a skip.
+
+- Send 50 reads of a cold guest shell within its freshness window. Expect 1 origin render, 1 MISS and 49 HITs.
+- Warm a page and let it expire. Return 500 and 503 from the origin. The guest receives 200 STALE, while signed-in readers see the upstream status.
+- Verify that private data cannot change the cached guest body and a 404 remains a 404.

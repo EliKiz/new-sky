@@ -13,6 +13,8 @@ class PublicPageTests(unittest.IsolatedAsyncioTestCase):
         self.cancelled = set()
         self.delays = {}
         self.disconnected = set()
+        self.upstream_headers = {}
+        self.clients = {}
         self.responses = {"content": (200, {"id": 42, "author": {"id": 7}}), "threads": (200, [])}
         self.follows = set()
 
@@ -27,15 +29,17 @@ class PublicPageTests(unittest.IsolatedAsyncioTestCase):
                 self.cancelled.add(name)
                 raise
             status, data = self.responses[name]
-            return httpx.Response(status, json=data)
+            return httpx.Response(status, json=data, headers=self.upstream_headers.get(name))
 
         def client(name):
             c = httpx.AsyncClient(transport=httpx.MockTransport(upstream), base_url=f"https://{name}")
+            self.clients[name] = c
             self.addAsyncCleanup(c.aclose)
             return c
 
         app = create_app(client("content"), client("threads"),
-                         {"demo": Session(1, "valid", frozenset({7}))}, self.follows)
+                         {"demo": Session(1, "valid", frozenset({7}))}, self.follows,
+                         public_post_ids=frozenset({42}))
         self.api = httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="https://demo")
         self.addAsyncCleanup(self.api.aclose)
 
@@ -44,21 +48,54 @@ class PublicPageTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result.status_code, 200)
         self.assertEqual(result.json()["comments"], [])
         self.assertFalse(result.json()["comments_unavailable"])
+        self.assertEqual(result.headers["x-guest-cache"], "complete")
+        self.assertIn("s-maxage=60", result.headers["cache-control"])
 
     async def test_slow_comments_are_cancelled_without_retry(self):
         self.delays["threads"] = 3
-        result = await self.api.get("/posts/42")
+        result = await self.api.get("/posts/42", headers={"X-Demo-Scenario": "slow-thread"})
         self.assertEqual(result.status_code, 200)
         self.assertEqual(result.json()["post"]["id"], 42)
         self.assertTrue(result.json()["comments_unavailable"])
         self.assertIsNone(result.json()["comments"])
-        self.assertIn("no-store", result.headers["cache-control"])
+        self.assertEqual(result.headers["x-guest-cache"], "shell")
+        self.assertEqual(result.headers["cache-control"],
+                         "public, max-age=0, s-maxage=5, stale-if-error=0")
         self.assertEqual(self.cancelled, {"threads"})
         self.assertEqual(self.calls["threads"], 1)
 
     async def test_outage_is_not_an_empty_thread(self):
         self.responses["threads"] = (503, {})
-        self.assertTrue((await self.api.get("/posts/42")).json()["comments_unavailable"])
+        response = await self.api.get("/posts/42")
+        self.assertTrue(response.json()["comments_unavailable"])
+        self.assertEqual(response.headers["x-guest-cache"], "shell")
+
+    async def test_guest_cache_requires_public_opt_in_and_plain_request(self):
+        for thread in [(200, []), (503, {})]:
+            self.responses["threads"] = thread
+            for headers in [{"Cookie": "session=demo"}, {"Authorization": "Bearer example"},
+                            {"RSC": "1"}, {"Next-Router-Prefetch": "1"}, {"Sec-Purpose": "prefetch"}]:
+                with self.subTest(thread=thread, headers=headers):
+                    self.assert_private(await self.api.get("/posts/42", headers=headers))
+            self.assert_private(await self.api.get("/posts/42?preview=1"))
+        self.responses["content"] = (200, {"id": 43, "author": {"id": 7}})
+        self.assert_private(await self.api.get("/posts/43"))
+        self.assert_private(await self.api.get("/posts/42"))  # Wrong upstream ID.
+
+    async def test_upstream_privacy_survives_rendering(self):
+        for name, thread in [("content", (200, [])), ("threads", (200, [])), ("threads", (503, {}))]:
+            self.responses["threads"] = thread
+            for headers in [{"Cache-Control": "private"}, {"Cache-Control": "no-store"},
+                            {"Set-Cookie": "demo=1"}, {"Vary": "Cookie"}]:
+                with self.subTest(name=name, headers=headers, thread=thread):
+                    for client in self.clients.values():
+                        client.cookies.clear()
+                    self.upstream_headers = {name: headers}
+                    self.assert_private(await self.api.get("/posts/42"))
+
+    def assert_private(self, response):
+        self.assertNotIn("x-guest-cache", response.headers)
+        self.assertEqual(response.headers["cache-control"], "private, no-store")
 
     async def test_required_data_has_its_own_deadline(self):
         self.delays["content"] = 3
