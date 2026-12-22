@@ -2,7 +2,7 @@
 
 New Sky Group · Fullstack Developer assignment · Ilya Knyazev
 
-[Read the four-page PDF](docs/New-Sky.pdf)
+[Read the four-page PDF](docs/New-Sky.pdf) · [Review examples and checks](examples/README.md)
 
 ## 1. How “My Feed” works
 
