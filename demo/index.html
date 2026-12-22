@@ -30,7 +30,7 @@ h1{font-size:clamp(1.7rem,3vw,2.2rem);line-height:1.2;letter-spacing:-1.2px}h2{f
 </div></header>
 <main>
 <section id="feed">
-<div class="intro row"><div><h1>My feed</h1><p>Change a subscription and watch which posts stay.</p></div><button class="primary" id="publish">＋ New post</button></div>
+<div class="intro row"><div><h1>My feed</h1><p>This browser model illustrates matching. The Next.js demo runs the SQL query.</p></div><button class="primary" id="publish">＋ New post</button></div>
 <div class="grid">
 <div><div id="posts"></div><button id="more" hidden>Load more</button></div>
 <aside>
@@ -39,7 +39,7 @@ h1{font-size:clamp(1.7rem,3vw,2.2rem);line-height:1.2;letter-spacing:-1.2px}h2{f
 <div class="card dark"><h2>Read path</h2><div class="metrics" id="counts" aria-live="polite"></div><p id="why"></p></div>
 </aside></div></section>
 <section id="cache" hidden>
-<div class="intro"><h1>Guest cache</h1><p>Compare a cold render, a warm hit and an expired copy during an outage.</p></div>
+<div class="intro"><h1>Guest cache</h1><p>Simulated cache decisions. <a href="https://github.com/EliKiz/new-sky/actions/workflows/guest-cache.yml">See measured NGINX results in CI</a>.</p></div>
 <div class="grid"><div>
 <div class="card"><div class="row"><h2>Request trace</h2><span class="code">GET /posts/42</span></div>
 <div class="metrics" id="summary"></div><div class="runs" id="runs"></div>
@@ -50,7 +50,7 @@ h1{font-size:clamp(1.7rem,3vw,2.2rem);line-height:1.2;letter-spacing:-1.2px}h2{f
 <aside><div class="card"><h2>Request controls</h2>
 <label for="role">Viewer</label><select id="role"><option value="guest">Guest</option><option value="user">Signed in</option></select>
 <label for="source">Origin response</label><select id="source"><option value="slow-thread">Comments delayed · 3 s</option><option value="ok">Healthy</option><option value="500">500 · Internal error</option><option value="503">503 · Unavailable</option></select>
-<div class="actions"><button class="primary" id="burst">Run 50 requests</button><button id="one">Send one</button></div>
+<div class="actions"><button class="primary" id="burst">Simulate 50 requests</button><button id="one">Send one</button></div>
 <div class="actions"><button id="expire">Expire copy</button><button id="purge">Clear cache</button></div>
 <hr><p class="tip" id="cacheInfo"></p><p class="tip">This browser models the proxy. Run the NGINX test for real cache headers.</p>
 </div></aside></div></section>

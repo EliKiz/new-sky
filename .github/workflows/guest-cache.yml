@@ -1,21 +1,53 @@
-name: Guest cache regression
+name: Design checks
 on:
   workflow_dispatch:
   push:
-    paths:
-      - '.github/workflows/guest-cache.yml'
-      - 'examples/guest-cache.conf'
-      - 'examples/test_guest_cache.py'
-      - 'examples/api.py'
-      - 'examples/test_api.py'
-      - 'demo/**'
   pull_request:
 
 permissions:
   contents: read
 
+env:
+  NEXT_TELEMETRY_DISABLED: '1'
+
 jobs:
+  feed:
+    name: PostgreSQL feed
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check ordering, deduplication, visibility and cursor pagination
+        shell: bash
+        run: |
+          sudo systemctl start postgresql
+          cat examples/feed.sql examples/check_feed.sql |
+            sudo -u postgres psql -X -v ON_ERROR_STOP=1 -d postgres
+
+  browser:
+    name: Next.js and React in Chromium
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Compare every feed page with a full scan
+        run: npm run test:feed
+      - run: npm run build
+      - run: npx playwright install --with-deps --only-shell chromium
+      - name: Exercise the SQL feed and native and hydrated follows
+        run: npm run test:browser
+
   guest-cache:
+    name: NGINX and FastAPI
     runs-on: ubuntu-24.04
     timeout-minutes: 6
     steps:
@@ -50,4 +82,12 @@ jobs:
           demo/.venv/bin/python -m unittest discover -s examples -p 'test_api.py' -v
           demo/.venv/bin/python -m unittest discover -s demo -p 'test_server.py' -v
       - name: Check 50 requests, stale 500 and 503 fallback and recovery with live FastAPI
-        run: demo/.venv/bin/python demo/test_proxy.py
+        shell: bash
+        run: |
+          demo/.venv/bin/python demo/test_proxy.py | tee "$RUNNER_TEMP/proxy.txt"
+          grep -q "Recovered:" "$RUNNER_TEMP/proxy.txt"
+          {
+            echo '### NGINX with a live FastAPI origin'
+            echo ''
+            sed 's/^/    /' "$RUNNER_TEMP/proxy.txt"
+          } >> "$GITHUB_STEP_SUMMARY"

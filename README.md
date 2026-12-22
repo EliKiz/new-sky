@@ -2,25 +2,7 @@
 
 New Sky Group · Fullstack Developer assignment · Ilya Knyazev
 
-[Read the four-page PDF](docs/New-Sky.pdf) · [Review examples and checks](examples/README.md) · [Two-minute walkthrough](demo/README.md#two-minute-walkthrough)
-
-## Quick start
-
-**Try it without installing anything.** [Download the ZIP](https://github.com/EliKiz/new-sky/archive/refs/heads/master.zip), extract it and open `new-sky-master/demo/index.html` in a browser. The header should say **Offline model**. All four scenarios work locally with sample data.
-
-**Try the guest cache first.** Open **Guest cache** and click **Run 50 requests** with the defaults. Expect **1 render and 49 hits**. Choose **503 · Unavailable**, click **Expire copy** if enabled, then **Send one**. A guest gets `200 · STALE`. Switch to **Signed in** and click **Send one** again to see `503 · BYPASS`.
-
-**Run with FastAPI** on macOS or Linux with Git and either uv or Python 3.11+ with venv. The first run downloads dependencies.
-
-```sh
-git clone https://github.com/EliKiz/new-sky.git
-cd new-sky
-sh demo/start.command
-```
-
-Open [http://127.0.0.1:3000](http://127.0.0.1:3000) and look for **Local FastAPI**. Press **Ctrl+C** in the terminal to stop. [Windows and ZIP instructions](demo/README.md#use-fastapi)
-
-FastAPI handles timeouts and follows against local fixtures. The browser models the feed and guest cache in both modes. [GitHub Actions](https://github.com/EliKiz/new-sky/actions/workflows/guest-cache.yml) tests the real NGINX configuration separately.
+[Four-page PDF](docs/New-Sky.pdf) · [Source and tests](examples/README.md) · [Run locally](#quick-start)
 
 ## 1. How “My Feed” works
 
@@ -117,6 +99,52 @@ Serve signed-in profiles privately with `no-store`, including the current state 
 Only then intercept submit, request JSON and show a pending state. Confirm “Following” on success. On failure, show a retry action and reconcile uncertain results with the server. Defer heavy work and split long tasks because a native form cannot unblock the main thread.
 
 > **Review case.** Turn JavaScript off and follow an author. The profile should reload as “Following”. Repeat with slow JavaScript and two quick taps. Verify one database row and no lost first request.
+
+## Verification
+
+[Design checks on GitHub Actions](https://github.com/EliKiz/new-sky/actions/workflows/guest-cache.yml) run on every push and pull request. Open a run summary for the measured cache results.
+
+| Question | What the tests exercise |
+| --- | --- |
+| Feed | [PostgreSQL fixtures](examples/check_feed.sql) check ties, duplicates, hidden posts, unfollows and inserts between pages. A [second check](examples/compare_feed.mjs) compares every result with a full scan for 200 readers. |
+| Guest cache | [The proxy test](demo/test_proxy.py) sends 50 HTTP requests through [NGINX](examples/guest-cache.conf) to a FastAPI HTML origin and counts renders at the origin. |
+| Timeouts | [FastAPI tests](examples/test_api.py) inject delays into the upstream calls and verify cancellation, partial responses and required-data failures. |
+| Follow | [Chromium tests](demo/review.spec.ts) open a Next.js profile with JavaScript disabled and enabled. They check the 303 redirect, pending state, failed request, retry and persisted follow. |
+
+### Measured guest cache behavior
+
+In [this recorded run](https://github.com/EliKiz/new-sky/actions/runs/50967993411/job/157346228831), 50 guest requests in batches of ten produced **one FastAPI render, one MISS and 49 HITs**. Comments were delayed by three seconds. After the five-second copy expired, the test changed the origin response.
+
+| Origin | Guest | Signed in |
+| --- | --- | --- |
+| 500 | 200 STALE | 500 BYPASS |
+| 503 | 200 STALE | 503 BYPASS |
+| Healthy again | 200 EXPIRED, then 200 HIT with comments | — |
+
+The test measures reuse of a specific HTML response. It uses FastAPI as a small HTML origin and makes no throughput claim about Next.js.
+
+## Quick start
+
+Clone the repository or [download and extract the ZIP](https://github.com/EliKiz/new-sky/archive/refs/heads/master.zip). Run each command from the folder containing `package.json`. Use Node.js 22, npm and either uv or Python 3.11+ with venv and pip. The first run downloads dependencies.
+
+**Terminal 1 · FastAPI on macOS or Linux**
+
+```sh
+DEMO_PORT=3010 sh demo/start.command
+```
+
+**Terminal 2 · Next.js**
+
+```sh
+npm ci
+npm run dev
+```
+
+1. Open [My feed](http://127.0.0.1:3011/). Uncheck **Mina Park** and apply the filters. Post #42 stays once because both categories match. Remove those categories and apply again. Next.js runs [the SQL function](examples/feed.sql) in PGlite with temporary sample data.
+2. Open [Follow an author](http://127.0.0.1:3011/profiles/7). Try **Follow**, reload, then **Reset follow**. Disable JavaScript and repeat. Both paths reach the same FastAPI endpoint. The profile uses one disposable session, separate from the feed filters.
+3. With NGINX on PATH, run `demo/.venv/bin/python demo/test_proxy.py` in a third terminal to reproduce the cache result. The test starts its own proxy and origin.
+
+Stop each server with **Ctrl+C**. [Windows setup, automated checks and the optional offline model](demo/README.md)
 
 ## Technical references
 

@@ -11,7 +11,7 @@ from typing import Literal
 
 import httpx
 from fastapi import FastAPI, Request
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 DIR = Path(__file__).resolve().parent
@@ -55,6 +55,21 @@ app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1
 app.mount("/api", api)
 
 
+@app.get("/demo-session")
+async def demo_session():
+    """Bootstrap the single local reader for the Next.js profile."""
+    response = RedirectResponse("/profiles/7", 303, headers=PRIVATE)
+    response.set_cookie("session", session_id, httponly=True, samesite="strict")
+    return response
+
+
+@app.get("/demo-profile")
+async def demo_profile(request: Request):
+    if request.cookies.get("session") != session_id:
+        return JSONResponse({"detail": "Sign in"}, 401, headers=PRIVATE)
+    return JSONResponse({"csrf": token, "following": (1, 7) in edges}, headers=PRIVATE)
+
+
 @app.get("/")
 @app.get("/profiles/7")
 async def home(request: Request):
@@ -74,9 +89,13 @@ async def home(request: Request):
 
 @app.post("/reset-follow")
 async def reset(request: Request):
-    if request.cookies.get("session") != session_id or request.headers.get("x-csrf") != token:
+    header = request.headers.get("x-csrf")
+    csrf = header if header is not None else (await request.form()).get("csrf")
+    if request.cookies.get("session") != session_id or csrf != token:
         return JSONResponse({"ok": False}, 403, headers=PRIVATE)
     edges.clear()
+    if header is None:
+        return RedirectResponse("/profiles/7", 303, headers=PRIVATE)
     return JSONResponse({"ok": True}, headers=PRIVATE)
 
 
@@ -126,4 +145,4 @@ async def article(request: Request):
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="127.0.0.1", port=3000)
+    uvicorn.run(app, host="127.0.0.1", port=int(os.environ.get("DEMO_PORT", "3000")))

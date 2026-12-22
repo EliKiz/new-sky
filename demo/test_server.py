@@ -11,6 +11,22 @@ class LocalDemo(unittest.IsolatedAsyncioTestCase):
         self.client = AsyncClient(transport=ASGITransport(app=server.app), base_url="http://localhost")
         self.addAsyncCleanup(self.client.aclose)
 
+    async def test_private_next_profile_and_form_reset(self):
+        self.assertEqual((await self.client.get("/demo-profile")).status_code, 401)
+        login = await self.client.get("/demo-session")
+        self.assertEqual((login.status_code, login.headers["location"]), (303, "/profiles/7"))
+        profile = await self.client.get("/demo-profile")
+        self.assertIn("no-store", profile.headers["cache-control"])
+        self.assertFalse(profile.json()["following"])
+        form = {"csrf": profile.json()["csrf"]}
+        await self.client.post("/api/authors/7/follow", data=form)
+        denied = await self.client.post("/reset-follow", data={"csrf": "wrong"})
+        self.assertEqual(denied.status_code, 403)
+        self.assertTrue((await self.client.get("/demo-profile")).json()["following"])
+        reset = await self.client.post("/reset-follow", data=form)
+        self.assertEqual((reset.status_code, reset.headers["location"]), (303, "/profiles/7"))
+        self.assertFalse((await self.client.get("/demo-profile")).json()["following"])
+
     async def test_real_html_origin(self):
         with patch.dict("os.environ", DEMO_ORIGIN="slow-thread"):
             r = await self.client.get("/posts/42")

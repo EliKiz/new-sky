@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 
 type Props = { authorId: number; csrf: string; following: boolean };
 
@@ -9,6 +9,8 @@ export default function FollowButton({ authorId, csrf, following }: Props) {
   const [state, setState] = useState<"idle" | "pending" | "done" | "error">("idle");
   const pending = useRef(false);
   const done = following || state === "done";
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => setHydrated(true), []);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -39,6 +41,7 @@ export default function FollowButton({ authorId, csrf, following }: Props) {
   return (
     <form method="post" action={`/authors/${authorId}/follow`} onSubmit={submit}>
       <input type="hidden" name="csrf" value={csrf} />
+      <small className="mode">{hydrated ? "React ready" : "Native form"}</small>
       <button type="submit" disabled={done || state === "pending"}>
         {done ? "Following" : state === "pending" ? "Saving…" : "Follow"}
       </button>

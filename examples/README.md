@@ -19,8 +19,9 @@ psql -X -v ON_ERROR_STOP=1 -d postgres -f feed.sql -f check_feed.sql
 For a larger check with Node.js 22 and no database server, [compare the SQL results](compare_feed.mjs) with an independent full scan using in-memory PostgreSQL via PGlite.
 
 ```sh
-npm install --no-save --package-lock=false @electric-sql/pglite@0.4.3
-node compare_feed.mjs
+cd ..
+npm ci
+npm run test:feed
 ```
 
 The fixed seed produces 200 readers, 653 pages and 11,153 returned rows across readers. This checks ordering and membership. For a latency estimate, measure on representative production data with EXPLAIN (ANALYZE, BUFFERS).
@@ -37,7 +38,7 @@ python3 -m venv .venv
 
 [FastAPI](api.py) takes two HTTPX clients. The tests inject mock transports and use the ASGI app directly. A three-second comments delay must yield a readable post, one cancelled request and a 5-second guest shell for an explicitly public post. A private response stays uncached. A slow required request must yield 503. The timeout checks cover application deadlines. Socket and pool timing need a live upstream.
 
-[FollowButton.tsx](FollowButton.tsx) fits a signed-in Next.js App Router profile. The server supplies the author ID, current state and session-bound CSRF token. Keep the profile private and key the component by author ID.
+The [Next.js App Router profile](../app/profiles/7/page.tsx) renders [FollowButton.tsx](FollowButton.tsx). [Chromium tests](../demo/review.spec.ts) exercise both submission paths. The server supplies the author ID, current state and session-bound CSRF token. Keep the profile private and key the component by author ID.
 
 | Check | Expected result |
 | --- | --- |
@@ -61,6 +62,8 @@ The API opts in by post ID. A renderer checks the final HTML independently befor
 A fresh full response wins until expiry. A valid shell may then replace it for 5 seconds. On an upstream 500, 502, 503, 504, timeout or network error, NGINX can reuse an expired guest entry. The explicit [proxy_cache_use_stale](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_cache_use_stale) conditions take priority over the origin’s stale-if-error window. There is no hard 30-second cap at this proxy. Restrict this to revocable public content with reliable purge, or content safe to serve until refresh or eviction. A cold error, a private request or a 404 must never receive a stale guest fallback.
 
 ### Repeat the regression check
+
+The [FastAPI integration test](../demo/test_proxy.py) records actual origin renders and the proxy's response headers. [Run it locally](../demo/README.md#verify-the-real-proxy) or open a [CI summary](https://github.com/EliKiz/new-sky/actions/workflows/guest-cache.yml).
 
 From this directory, run `python3 test_guest_cache.py` with NGINX on PATH. The test starts its own loopback origin and proxy, uses a temporary cache, and stops both. Check that it reports a pass rather than a skip.
 

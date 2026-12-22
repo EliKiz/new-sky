@@ -11,5 +11,5 @@ if [ ! -x .venv/bin/python ]; then
         .venv/bin/python -m pip install -r requirements.txt
     fi
 fi
-echo "Open http://127.0.0.1:3000 once the server starts. Press Ctrl+C to stop."
+echo "Open http://127.0.0.1:${DEMO_PORT:-3000} once the server starts. Press Ctrl+C to stop."
 exec .venv/bin/python -B server.py
