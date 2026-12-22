@@ -29,11 +29,25 @@ jobs:
           nginx -v
       - name: Exercise the real proxy against a local origin
         run: python3 examples/test_guest_cache.py
+      - name: Start the demo from a clean checkout and verify the local URL
+        run: |
+          sh demo/start.command &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true; wait "$server" 2>/dev/null || true' EXIT
+          url=http://127.0.0.1:3000
+          for attempt in {1..60}; do
+            kill -0 "$server" || exit 1
+            if curl -fs --max-time 2 "$url/" -o "$RUNNER_TEMP/demo.html"; then
+              break
+            fi
+            sleep 1
+          done
+          grep -q 'data-api="on"' "$RUNNER_TEMP/demo.html"
+          curl -fsS --max-time 5 "$url/probe?mode=slow-thread" |
+            python3 -c 'import json, sys; data = json.load(sys.stdin); assert data == {"status": 200, "kind": "shell", "missing": True}, data'
       - name: Check the API cache contract
         run: |
-          python3 -m venv .venv
-          .venv/bin/python -m pip install --quiet -r demo/requirements.txt
-          .venv/bin/python -m unittest discover -s examples -p 'test_api.py' -v
-          .venv/bin/python -m unittest discover -s demo -p 'test_server.py' -v
+          demo/.venv/bin/python -m unittest discover -s examples -p 'test_api.py' -v
+          demo/.venv/bin/python -m unittest discover -s demo -p 'test_server.py' -v
       - name: Check 50 requests, stale 500 and 503 fallback and recovery with live FastAPI
-        run: .venv/bin/python demo/test_proxy.py
+        run: demo/.venv/bin/python demo/test_proxy.py

@@ -2,7 +2,25 @@
 
 New Sky Group · Fullstack Developer assignment · Ilya Knyazev
 
-[Read the four-page PDF](docs/New-Sky.pdf) · [Review examples and checks](examples/README.md) · [Run the local demo](demo/README.md)
+[Read the four-page PDF](docs/New-Sky.pdf) · [Review examples and checks](examples/README.md) · [Two-minute walkthrough](demo/README.md#two-minute-walkthrough)
+
+## Quick start
+
+**Try it without installing anything.** [Download the ZIP](https://github.com/EliKiz/new-sky/archive/refs/heads/master.zip), extract it and open `new-sky-master/demo/index.html` in a browser. The header should say **Offline model**. All four scenarios work locally with sample data.
+
+**Try the guest cache first.** Open **Guest cache** and click **Run 50 requests** with the defaults. Expect **1 render and 49 hits**. Choose **503 · Unavailable**, click **Expire copy** if enabled, then **Send one**. A guest gets `200 · STALE`. Switch to **Signed in** and click **Send one** again to see `503 · BYPASS`.
+
+**Run with FastAPI** on macOS or Linux with Git and either uv or Python 3.11+ with venv. The first run downloads dependencies.
+
+```sh
+git clone https://github.com/EliKiz/new-sky.git
+cd new-sky
+sh demo/start.command
+```
+
+Open [http://127.0.0.1:3000](http://127.0.0.1:3000) and look for **Local FastAPI**. Press **Ctrl+C** in the terminal to stop. [Windows and ZIP instructions](demo/README.md#use-fastapi)
+
+FastAPI handles timeouts and follows against local fixtures. The browser models the feed and guest cache in both modes. [GitHub Actions](https://github.com/EliKiz/new-sky/actions/workflows/guest-cache.yml) tests the real NGINX configuration separately.
 
 ## 1. How “My Feed” works
 
