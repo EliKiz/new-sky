@@ -42,19 +42,13 @@ class LocalDemo(unittest.IsolatedAsyncioTestCase):
             self.assertNotIn("x-guest-cache", r.headers)
             self.assertIn("no-store", r.headers["cache-control"])
 
-    async def test_early_follow_and_reload(self):
-        page = await self.client.get("/profiles/7")
-        self.assertIn('<section id="follow">', page.text)
-        self.assertIn('data-api="on"', page.text)
-        self.assertIn('value="' + server.token + '"', page.text)
-        submit = await self.client.post("/api/authors/7/follow", data={"csrf": server.token})
-        self.assertEqual(submit.status_code, 303)
-        rerender = await self.client.get(submit.headers["location"])
-        self.assertIn('id="followBtn" disabled>Following', rerender.text)
+    async def test_native_follow_redirects_to_next_profile(self):
+        await self.client.get("/demo-session")
+        profile = (await self.client.get("/demo-profile")).json()
+        submit = await self.client.post("/api/authors/7/follow", data={"csrf": profile["csrf"]})
+        self.assertEqual((submit.status_code, submit.headers["location"]), (303, "/profiles/7"))
+        self.assertTrue((await self.client.get("/demo-profile")).json()["following"])
         self.assertEqual((await self.client.post("/reset-follow")).status_code, 403)
-        reset = await self.client.post("/reset-follow", headers={"X-CSRF": server.token})
-        self.assertEqual(reset.status_code, 200)
-        self.assertFalse(server.edges)
 
     async def test_scenarios(self):
         for mode, status, kind in [("slow-thread", 200, "shell"), ("ok", 200, "complete"),

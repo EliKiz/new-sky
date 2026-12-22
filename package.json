@@ -3,7 +3,8 @@
   "private": true,
   "engines": { "node": ">=22" },
   "scripts": {
-    "dev": "next dev --webpack -H 127.0.0.1 -p 3011",
+    "dev": "sh demo/start.command",
+    "web": "next dev --webpack -H 127.0.0.1 -p 3011",
     "build": "next build --webpack",
     "start": "next start -H 127.0.0.1 -p 3011",
     "test:feed": "node examples/compare_feed.mjs",

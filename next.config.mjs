@@ -6,6 +6,7 @@ export default {
   serverExternalPackages: ['@electric-sql/pglite'],
   async rewrites() {
     return [
+      { source: "/probe", destination: api + "/probe" },
       { source: '/demo-session', destination: api + '/demo-session' },
       { source: '/authors/7/follow', destination: api + '/api/authors/7/follow' },
       { source: '/reset-follow', destination: api + '/reset-follow' },

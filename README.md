@@ -125,26 +125,22 @@ The test measures reuse of a specific HTML response. It uses FastAPI as a small 
 
 ## Quick start
 
-Clone the repository or [download and extract the ZIP](https://github.com/EliKiz/new-sky/archive/refs/heads/master.zip). Run each command from the folder containing `package.json`. Use Node.js 22, npm and either uv or Python 3.11+ with venv and pip. The first run downloads dependencies.
-
-**Terminal 1 · FastAPI on macOS or Linux**
+The four exercises share one Next.js App Router interface. On macOS or Linux, install Node.js 22 with npm and either uv or Python 3.11+ with venv and pip.
 
 ```sh
-DEMO_PORT=3010 sh demo/start.command
-```
-
-**Terminal 2 · Next.js**
-
-```sh
-npm ci
+git clone https://github.com/EliKiz/new-sky.git
+cd new-sky
 npm run dev
 ```
 
-1. Open [My feed](http://127.0.0.1:3011/). Uncheck **Mina Park** and apply the filters. Post #42 stays once because both categories match. Remove those categories and apply again. Next.js runs [the SQL function](examples/feed.sql) in PGlite with temporary sample data.
-2. Open [Follow an author](http://127.0.0.1:3011/profiles/7). Try **Follow**, reload, then **Reset follow**. Disable JavaScript and repeat. Both paths reach the same FastAPI endpoint. The profile uses one disposable session, separate from the feed filters.
-3. With NGINX on PATH, run `demo/.venv/bin/python demo/test_proxy.py` in a third terminal to reproduce the cache result. The test starts its own proxy and origin.
+Open [http://127.0.0.1:3011](http://127.0.0.1:3011) once Next.js is ready. The first run installs dependencies. The launcher starts FastAPI on 3010 and Next.js on 3011. Stop both with **Ctrl+C**.
 
-Stop each server with **Ctrl+C**. [Windows setup, automated checks and the optional offline model](demo/README.md)
+- **Feed** runs [the SQL function](examples/feed.sql) in PGlite. Turn off Mina Park. Post #42 stays until you also turn off both matching categories. Publish a sample post to see it appear once.
+- **Cache** shows measurements from a linked NGINX run. [Repeat the test locally](demo/README.md#verify-the-real-proxy) to collect a new result.
+- **Timeouts** calls FastAPI with delayed upstream fixtures. Compare a slow comments request with a slow post.
+- **Profile** submits the same follow operation with React or with JavaScript disabled.
+
+[Windows, ZIP setup and test commands](demo/README.md)
 
 ## Technical references
 

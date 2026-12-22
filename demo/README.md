@@ -4,43 +4,40 @@
 
 ## Next.js and FastAPI
 
-Use Node.js 22 and npm. Open two terminals in the repository root, which contains `package.json`. The first setup needs internet access. All running services bind to the loopback interface.
+Clone the repository or [download and extract the ZIP](https://github.com/EliKiz/new-sky/archive/refs/heads/master.zip). Use Node.js 22 with npm and open a terminal in the folder containing `package.json`. The first run needs internet access. Both services bind to loopback.
 
-### Terminal 1 · API
+### macOS and Linux
 
-On macOS or Linux, install uv or Python 3.11+ with venv and pip. The launcher creates `demo/.venv` on first use.
+Install uv or Python 3.11+ with venv and pip. Run the following from the repository root.
 
 ```sh
-DEMO_PORT=3010 sh demo/start.command
+npm run dev
 ```
 
-On Windows PowerShell with Python 3.12, run the following. On subsequent launches run only the last two lines.
+The launcher installs missing Node dependencies, creates `demo/.venv` on first use and starts both services. If the lockfile changes, run `npm ci` before restarting. Use **Ctrl+C** to stop.
+
+### Windows PowerShell
+
+Use Python 3.12 and the Python launcher. In the first terminal, install the dependencies and run FastAPI. On subsequent launches, run only the last line.
 
 ```powershell
 py -3.12 -m venv demo\.venv
 .\demo\.venv\Scripts\python.exe -m pip install -r demo\requirements.txt
-$env:DEMO_PORT = "3010"
 .\demo\.venv\Scripts\python.exe demo\server.py
 ```
 
-### Terminal 2 · Web
+In a second terminal, run `npm ci` once, then `npm run web`. Stop each process with **Ctrl+C**.
 
-Wait for Uvicorn to start. On the first run or when the lockfile changes, run `npm ci`. Start Next.js with `npm run dev`.
+## Two-minute walkthrough
 
-```sh
-npm ci
-npm run dev
-```
+Open [127.0.0.1:3011](http://127.0.0.1:3011/). If an older demo is running on 3010, stop it before starting this version. Port 3010 serves only the API and test origin. The pages are rendered by Next.js on port 3011.
 
-Open [127.0.0.1:3011](http://127.0.0.1:3011/). Press **Ctrl+C** in both terminals to stop. Port 3000 can stay occupied. If the profile fails, check that FastAPI is running on port 3010 and open the Next.js URL using the same host.
+1. [My feed](http://127.0.0.1:3011/) — Turn off Mina Park. Post #42 still matches two categories. Turn off Hiking and Photography to empty the feed. Reset, then use New post to publish a photo with two categories. The SQL query returns it once.
+2. [Guest cache](http://127.0.0.1:3011/cache) — Inspect the recorded NGINX results. View run links to the original test log. The displayed hit rate belongs to that fixture.
+3. [Request timeouts](http://127.0.0.1:3011/timeouts) — Click Load post. The post returns without comments. Restore service and retry, then delay the required post and load it again to see 503.
+4. [Author profile](http://127.0.0.1:3011/profiles/7) — Click Follow and reload. Reset, disable JavaScript and reload again. The native form sends a POST and receives a 303 redirect. React requests JSON after hydration.
 
-| Page | What to try | What runs |
-| --- | --- | --- |
-| [My feed](http://127.0.0.1:3011/) | Uncheck Mina Park, then both categories. Apply after each change. Post #42 stays once, then disappears. | The Next.js server executes [feed.sql](../examples/feed.sql) in PGlite. Each request sets sample subscriptions in a transaction. |
-| [Profile](http://127.0.0.1:3011/profiles/7) | Click Follow, reload and reset. Disable JavaScript, reload and repeat. Inspect the POST in the network panel. | [FollowButton](../examples/FollowButton.tsx) submits to FastAPI through a same-origin rewrite. Expect 200 JSON with React and a 303 redirect without JavaScript. |
-| [Timeouts](http://127.0.0.1:3010/) | Choose Timeouts, then Load post. Change the delay from comments to the post. | FastAPI enforces deadlines against local HTTPX fixtures. The status changes from 200 to 503. |
-
-The feed filter preview and the profile exercise are independent. The profile uses one disposable reader with in-memory follows. There is no external login or persistent database.
+The feed preview and profile are independent exercises. Published photos are temporary PGlite rows and the profile uses a single in-memory FastAPI reader. Restarting clears both. All four cover images are bundled locally.
 
 ## Verify the real proxy
 
@@ -67,18 +64,3 @@ npm run test:browser
 ```
 
 The CI browser run also installs the Chromium system dependencies on Ubuntu.
-
-## Open offline
-
-[Download the ZIP](https://github.com/EliKiz/new-sky/archive/refs/heads/master.zip) and extract it. In the extracted folder, open `demo/index.html` in a browser with JavaScript enabled. GitHub's file view shows the source code. The local page shows **Offline model** and needs no internet connection. Click **Reset** to restore the sample data.
-
-The standalone HTML keeps the design decisions explorable without Node.js or Python. Its feed and proxy are JavaScript models. The [FastAPI version](http://127.0.0.1:3010/) of this page connects timeouts and form submissions to the server. For SQL and React, use the Next.js pages above. For cache measurements, use the real proxy test.
-
-## Two-minute walkthrough
-
-Start with **Reset** if you have already tried the demo.
-
-1. **My feed** — Post #42 appears once with three matches. Uncheck **Mina Park**. The post stays because two categories still match. Uncheck **Hiking** and **Photography** to remove it.
-2. **Guest cache** — Keep the defaults and click **Simulate 50 requests**. The model predicts one render and 49 hits. Select **503 · Unavailable**, click **Expire copy** if enabled, then **Send one**. Expect `200 · STALE`. Change **Viewer** to **Signed in** and repeat **Send one** for `503 · BYPASS`.
-3. **Timeouts** — Click **Load post** with delayed comments. The post loads with a retry button. Click **Restore service and load comments**, then choose **Post · 3 seconds** and click **Load post** again. The required post misses its deadline and returns `503`.
-4. **Early follow** — Click **Follow** within five seconds. In FastAPI mode the browser submits the form and follows a 303 redirect. Click **Restart 5 s delay**, wait for **Handler attached** and click **Follow** again for an in-place update. To test without JavaScript, open [the profile route](http://127.0.0.1:3010/profiles/7) while FastAPI is running.

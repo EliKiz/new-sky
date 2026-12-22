@@ -71,32 +71,17 @@ async def demo_profile(request: Request):
 
 
 @app.get("/")
-@app.get("/profiles/7")
-async def home(request: Request):
-    page = (DIR / "index.html").read_text(encoding="utf-8")
-    page = page.replace('data-api="off"', 'data-api="on"', 1)
-    page = page.replace('value="offline-token"', f'value="{token}"')
-    if request.url.path == "/profiles/7":
-        page = page.replace('<section id="feed">', '<section id="feed" hidden>')
-        page = page.replace('<section id="follow" hidden>', '<section id="follow">')
-    if (1, 7) in edges:
-        page = page.replace('data-followed="no"', 'data-followed="yes"', 1)
-        page = page.replace('id="followBtn">Follow', 'id="followBtn" disabled>Following')
-    response = HTMLResponse(page, headers=PRIVATE)
-    response.set_cookie("session", session_id, httponly=True, samesite="strict")
-    return response
+async def health():
+    return {"status": "ok", "web": "http://127.0.0.1:3011/"}
 
 
 @app.post("/reset-follow")
 async def reset(request: Request):
-    header = request.headers.get("x-csrf")
-    csrf = header if header is not None else (await request.form()).get("csrf")
+    csrf = (await request.form()).get("csrf")
     if request.cookies.get("session") != session_id or csrf != token:
         return JSONResponse({"ok": False}, 403, headers=PRIVATE)
     edges.clear()
-    if header is None:
-        return RedirectResponse("/profiles/7", 303, headers=PRIVATE)
-    return JSONResponse({"ok": True}, headers=PRIVATE)
+    return RedirectResponse("/profiles/7", 303, headers=PRIVATE)
 
 
 async def fetch_post(mode, private=False):
@@ -145,4 +130,4 @@ async def article(request: Request):
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="127.0.0.1", port=int(os.environ.get("DEMO_PORT", "3000")))
+    uvicorn.run(app, host="127.0.0.1", port=int(os.environ.get("DEMO_PORT", "3010")))

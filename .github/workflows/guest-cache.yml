@@ -43,8 +43,15 @@ jobs:
         run: npm run test:feed
       - run: npm run build
       - run: npx playwright install --with-deps --only-shell chromium
-      - name: Exercise the SQL feed and native and hydrated follows
+      - name: Check desktop and mobile views, feed, timeouts and follows
         run: npm run test:browser
+      - name: Save desktop and phone previews
+        uses: actions/upload-artifact@v4
+        with:
+          name: feed-previews
+          path: test-results/screens/
+          retention-days: 7
+          if-no-files-found: error
 
   guest-cache:
     name: NGINX and FastAPI
@@ -61,12 +68,12 @@ jobs:
           nginx -v
       - name: Exercise the real proxy against a local origin
         run: python3 examples/test_guest_cache.py
-      - name: Start the demo from a clean checkout and verify the local URL
+      - name: Start FastAPI and verify the local API
         run: |
-          sh demo/start.command &
+          sh demo/start.command --api &
           server=$!
           trap 'kill "$server" 2>/dev/null || true; wait "$server" 2>/dev/null || true' EXIT
-          url=http://127.0.0.1:3000
+          url=http://127.0.0.1:3010
           for attempt in {1..60}; do
             kill -0 "$server" || exit 1
             if curl -fs --max-time 2 "$url/" -o "$RUNNER_TEMP/demo.html"; then
@@ -74,7 +81,7 @@ jobs:
             fi
             sleep 1
           done
-          grep -q 'data-api="on"' "$RUNNER_TEMP/demo.html"
+          grep -q '"status":"ok"' "$RUNNER_TEMP/demo.html"
           curl -fsS --max-time 5 "$url/probe?mode=slow-thread" |
             python3 -c 'import json, sys; data = json.load(sys.stdin); assert data == {"status": 200, "kind": "shell", "missing": True}, data'
       - name: Check the API cache contract

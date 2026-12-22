@@ -11,5 +11,26 @@ if [ ! -x .venv/bin/python ]; then
         .venv/bin/python -m pip install -r requirements.txt
     fi
 fi
-echo "Open http://127.0.0.1:${DEMO_PORT:-3000} once the server starts. Press Ctrl+C to stop."
-exec .venv/bin/python -B server.py
+if [ "${1:-}" = "--api" ]; then
+    exec .venv/bin/python -B server.py
+fi
+
+cd ..
+if [ ! -x node_modules/.bin/next ]; then
+    npm ci
+fi
+demo/.venv/bin/python -B demo/server.py &
+api=$!
+trap 'kill "$api" 2>/dev/null || true; wait "$api" 2>/dev/null || true' EXIT
+trap 'exit 0' INT TERM
+for attempt in $(seq 1 60); do
+    kill -0 "$api" 2>/dev/null || { echo "Cannot start FastAPI. Check port 3010."; exit 1; }
+    if curl -fs --max-time 1 http://127.0.0.1:3010/ | grep -q '"status":"ok"'; then
+        echo "Open http://127.0.0.1:3011 after Next.js is ready. Press Ctrl+C to stop."
+        npm run web
+        exit 0
+    fi
+    sleep 0.5
+done
+echo "FastAPI did not start within 30 seconds."
+exit 1

@@ -9,7 +9,7 @@ export default defineConfig({
   reporter: "list",
   use: { baseURL, browserName: "chromium" },
   webServer: [
-    { command: "sh demo/start.command", env: { DEMO_PORT: "3010" }, url: "http://127.0.0.1:3010/", timeout: 120000 },
+    { command: "sh demo/start.command --api", url: "http://127.0.0.1:3010/", timeout: 120000 },
     { command: "npm start", url: baseURL },
   ],
 });

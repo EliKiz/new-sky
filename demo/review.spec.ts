@@ -4,14 +4,52 @@ test("the rendered feed follows the SQL selection and hides drafts", async ({ pa
   await page.goto("/");
   const posts = page.locator("article small");
   await expect(posts).toHaveText(["Post #42", "Post #41", "Post #40", "Post #39"]);
-  await page.getByLabel("Mina Park").uncheck();
-  await page.getByText("Apply filters").click();
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("complementary").getByLabel("Mina Park").uncheck();
   await expect(posts).toHaveText(["Post #42", "Post #41", "Post #39"]);
-  await page.getByLabel("Hiking").uncheck();
-  await page.getByLabel("Photography").uncheck();
-  await page.getByText("Apply filters").click();
+  await page.getByRole("complementary").getByLabel("Hiking").uncheck();
+  await expect(posts).toHaveText(["Post #42", "Post #41"]);
+  await page.getByRole("complementary").getByLabel("Photography").uncheck();
   await expect(page.getByText(/No matching posts/)).toBeVisible();
 });
+
+test("timeouts reach FastAPI and a healthy retry restores the thread", async ({ page }) => {
+  await page.goto("/timeouts");
+  await page.getByRole("button", { name: "Load post" }).click();
+  await expect(page.getByText(/post loaded without comments/)).toBeVisible();
+  await page.getByRole("button", { name: "Restore service and retry" }).click();
+  await expect(page.getByText(/both available/)).toBeVisible();
+  await page.getByRole("radio", { name: /Post delayed/ }).check();
+  await page.getByRole("button", { name: "Load post" }).click();
+  await expect(page.getByText(/503/)).toBeVisible();
+});
+
+for (const [width, height] of [[1440, 960], [390, 844]]) {
+  test(`all four pages fit a ${width}px viewport`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    for (const [path, heading] of [
+      ["/", "My feed"], ["/cache", "Guest cache"], ["/timeouts", "Request timeouts"], ["/profiles/7", "Author profile"],
+    ]) {
+      await page.goto(path);
+      await expect(page.getByRole("heading", { name: heading })).toBeVisible();
+      await expect(page.getByRole("navigation").getByRole("link")).toHaveCount(4);
+      expect(await page.locator("html").evaluate(node => node.scrollWidth)).toBeLessThanOrEqual(width);
+      if (path === "/") {
+        await expect(page.getByRole("article").first()).toBeInViewport();
+        expect((await page.request.get("/journal.webp")).ok()).toBe(true);
+        await page.screenshot({ path: `test-results/screens/feed-${width}.png` });
+        await page.getByRole("button", { name: "Expand First light on the ridge" }).click();
+        await expect(page.getByRole("dialog")).toBeVisible();
+        await page.keyboard.press("Escape");
+        await expect(page.getByRole("dialog")).toHaveCount(0);
+      }
+      if (path === "/cache") {
+        await expect(page.getByText("Recorded in CI")).toBeVisible();
+        await expect(page.getByText("200 · STALE")).toHaveCount(2);
+      }
+    }
+  });
+}
 
 const follow = (page: Page) => page.getByRole("button", { name: "Follow", exact: true });
 const following = (page: Page) => page.getByRole("button", { name: "Following" });
@@ -68,4 +106,15 @@ test("React handles a failed request, prevents another tap and persists a retry"
   await expect(error).toHaveCount(0);
   await page.reload();
   await expect(following(page)).toBeDisabled();
+});
+
+test("publishing stores a single post across both category matches", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "New post" }).click();
+  await page.getByLabel("Title").fill("A morning walk");
+  await page.getByRole("button", { name: "Publish as Mina Park" }).click();
+  const first = page.getByRole("article").first();
+  await expect(first).toContainText("A morning walk");
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "A morning walk" })).toHaveCount(1);
 });
