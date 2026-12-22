@@ -8,7 +8,7 @@ Clone the repository or [download and extract the ZIP](https://github.com/EliKiz
 
 ### macOS and Linux
 
-Install uv or Python 3.11+ with venv and pip. Run the following from the repository root.
+Install curl and either uv or Python 3.11+ with venv and pip. Run the following from the repository root.
 
 ```sh
 npm run dev
@@ -30,12 +30,12 @@ In a second terminal, run `npm ci` once, then `npm run web`. Stop each process w
 
 ## Two-minute walkthrough
 
-Open [127.0.0.1:3011](http://127.0.0.1:3011/). If an older demo is running on 3010, stop it before starting this version. Port 3010 serves only the API and test origin. The pages are rendered by Next.js on port 3011.
+Open [127.0.0.1:3000](http://127.0.0.1:3000/) for the Next.js UI. FastAPI serves the [health check](http://127.0.0.1:3010/) and [sample post](http://127.0.0.1:3010/posts/42) on 3010. The launcher starts these two processes. NGINX runs separately in the proxy tests.
 
-1. [My feed](http://127.0.0.1:3011/) — Turn off Mina Park. Post #42 still matches two categories. Turn off Hiking and Photography to empty the feed. Reset, then use New post to publish a photo with two categories. The SQL query returns it once.
-2. [Guest cache](http://127.0.0.1:3011/cache) — Inspect the recorded NGINX results. View run links to the original test log. The displayed hit rate belongs to that fixture.
-3. [Request timeouts](http://127.0.0.1:3011/timeouts) — Click Load post. The post returns without comments. Restore service and retry, then delay the required post and load it again to see 503.
-4. [Author profile](http://127.0.0.1:3011/profiles/7) — Click Follow and reload. Reset, disable JavaScript and reload again. The native form sends a POST and receives a 303 redirect. React requests JSON after hydration.
+1. [My feed](http://127.0.0.1:3000/) — Turn off Mina Park. Post #42 still matches two categories. Turn off Hiking and Photography to empty the feed. Reset, then use New post to publish a photo with two categories. The SQL query returns it once.
+2. [Guest cache](http://127.0.0.1:3000/cache) — Inspect the recorded NGINX results. View run links to the original test log. The displayed hit rate belongs to that fixture.
+3. [Request timeouts](http://127.0.0.1:3000/timeouts) — Click Load post. FastAPI cancels the comments call after 200 ms. Restore service and retry, then delay the post to see the 350 ms deadline. The UI shows the status in the `/probe` JSON, including 503. The browser allows five seconds for the probe. The proposed 450 ms fetch and 650 ms render deadlines apply to the production design.
+4. [Author profile](http://127.0.0.1:3000/profiles/7) — Click Follow and reload. Reset, disable JavaScript and reload again. The native form sends a POST and receives a 303 redirect. React requests JSON after hydration.
 
 The feed preview and profile are independent exercises. Published photos are temporary PGlite rows and the profile uses a single in-memory FastAPI reader. Restarting clears both. All four cover images are bundled locally.
 
@@ -53,7 +53,7 @@ The last check sends three bursts of 50 requests with ten concurrent clients thr
 
 ## Run the automated checks
 
-For native PostgreSQL, run the [SQL checks](../examples/README.md#feed-correctness) against a disposable database. To repeat the browser checks on macOS or Linux, stop the two dev servers first. Playwright starts the production build and API on ports 3011 and 3010 and stops them after testing.
+For native PostgreSQL, run the [SQL checks](../examples/README.md#feed-correctness) against a disposable database. To repeat the browser checks on macOS or Linux, stop the two dev servers first. Playwright starts the production build and API on ports 3000 and 3010 and stops them after testing.
 
 ```sh
 npm ci

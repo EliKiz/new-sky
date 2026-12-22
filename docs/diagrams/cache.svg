@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="328" viewBox="0 0 520 164" role="img"><title>NGINX serves anonymous HTML hits locally. Misses render once. Private and RSC requests bypass the shared HTML cache.</title>
-<rect x="0" y="0.0" width="520" height="164" fill="#f2f6f8" rx="7"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="374" viewBox="0 0 520 187" role="img"><title>Proposed guest HTML cache and the separate NGINX test using the FastAPI HTML fixture for post 42.</title>
+<rect x="0" y="0.0" width="520" height="187" fill="#f2f6f8" rx="7"/>
 <rect x="15" y="18.0" width="114" height="49" fill="#132e42" rx="4"/>
-<text x="72.0" y="40.5" fill="#ffffff" font-size="10.6" font-family="Arial, Helvetica, sans-serif" font-weight="700" text-anchor="middle">Public HTML</text>
-<text x="72.0" y="53.5" fill="#ffffff" font-size="9.4" font-family="Arial, Helvetica, sans-serif" font-weight="400" text-anchor="middle">guest GET</text>
+<text x="72.0" y="40.5" fill="#ffffff" font-size="10.6" font-family="Arial, Helvetica, sans-serif" font-weight="700" text-anchor="middle">Guest GET</text>
+<text x="72.0" y="53.5" fill="#ffffff" font-size="9.4" font-family="Arial, Helvetica, sans-serif" font-weight="400" text-anchor="middle">public page</text>
 <polyline points="129,42.0 163,42.0" stroke="#506a79" stroke-width="1.4" fill="none"/>
 <polyline points="158.76372444493293,39.34406901039557 163,42.0 158.76372444493293,44.65593098960443" stroke="#506a79" stroke-width="1.4" fill="none"/>
 <rect x="165" y="18.0" width="135" height="49" fill="#dfebff" rx="4"/>
@@ -24,11 +24,13 @@
 <polyline points="158.76372444493293,122.34406901039557 163,125.0 158.76372444493293,127.65593098960443" stroke="#506a79" stroke-width="1.4" fill="none"/>
 <rect x="165" y="102.0" width="135" height="46" fill="#dfebff" rx="4"/>
 <text x="232.5" y="123.0" fill="#21559d" font-size="10.6" font-family="Arial, Helvetica, sans-serif" font-weight="700" text-anchor="middle">Next.js</text>
-<text x="232.5" y="136.0" fill="#21559d" font-size="9.4" font-family="Arial, Helvetica, sans-serif" font-weight="400" text-anchor="middle">render on demand</text>
+<text x="232.5" y="136.0" fill="#21559d" font-size="9.4" font-family="Arial, Helvetica, sans-serif" font-weight="400" text-anchor="middle">proposed SSR path</text>
 <polyline points="300,125.0 376,125.0" stroke="#506a79" stroke-width="1.4" fill="none"/>
 <polyline points="371.7637244449329,122.34406901039557 376,125.0 371.7637244449329,127.65593098960443" stroke="#506a79" stroke-width="1.4" fill="none"/>
 <text x="338" y="118.0" fill="#506a79" font-size="9" font-family="Arial, Helvetica, sans-serif" font-weight="700" text-anchor="middle">DATA</text>
 <rect x="378" y="102.0" width="126" height="46" fill="#ffffff" rx="4"/>
 <text x="441.0" y="123.0" fill="#132e42" font-size="10.6" font-family="Arial, Helvetica, sans-serif" font-weight="700" text-anchor="middle">FastAPI</text>
-<text x="441.0" y="136.0" fill="#132e42" font-size="9.4" font-family="Arial, Helvetica, sans-serif" font-weight="400" text-anchor="middle">post + profile</text>
+<text x="441.0" y="136.0" fill="#132e42" font-size="9.4" font-family="Arial, Helvetica, sans-serif" font-weight="400" text-anchor="middle">post + author</text>
+<text x="15" y="171.0" fill="#006c61" font-size="9.1" font-family="Arial, Helvetica, sans-serif" font-weight="700" text-anchor="start">PROXY TEST</text>
+<text x="89" y="171.0" fill="#132e42" font-size="9.85" font-family="Arial, Helvetica, sans-serif" font-weight="400" text-anchor="start">NGINX forwards /posts/42 to FastAPI on 3010 and the UI to Next.js on 3000.</text>
 </svg>

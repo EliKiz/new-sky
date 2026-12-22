@@ -40,7 +40,7 @@ class Renderer(BaseHTTPRequestHandler):
 
 
 class LocalProxy(unittest.TestCase):
-    def start_proxy(self, origin_port):
+    def start_proxy(self, origin_port=None):
         with socket.socket() as sock:
             sock.bind(("127.0.0.1", 0))
             self.port = sock.getsockname()[1]
@@ -51,7 +51,9 @@ class LocalProxy(unittest.TestCase):
         (self.withdrawn / "posts").mkdir(parents=True)
         (root / "logs").mkdir()
         config = Path(__file__).with_name("guest-cache.conf").read_text()
-        config = config.replace("127.0.0.1:3000", f"127.0.0.1:{origin_port}")
+        if origin_port is not None:
+            for port in (3000, 3010):
+                config = config.replace(f"127.0.0.1:{port}", f"127.0.0.1:{origin_port}")
         config = config.replace("127.0.0.1:8080", f"127.0.0.1:{self.port}")
         config = config.replace("/tmp/new-sky-cache", "cache")
         config = config.replace("/var/lib/new-sky/withdrawn", str(self.withdrawn))
@@ -78,7 +80,7 @@ class LocalProxy(unittest.TestCase):
             if nginx.poll() is not None:
                 self.fail("NGINX exited during startup")
             try:
-                self.get("/profiles/0")
+                self.get("/favicon.ico")
                 return
             except ConnectionRefusedError:
                 time.sleep(0.05)

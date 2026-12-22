@@ -49,7 +49,7 @@ The [Next.js App Router profile](../app/profiles/7/page.tsx) renders [FollowButt
 
 ## Guest cache boundary
 
-[guest-cache.conf](guest-cache.conf) is an NGINX http-context include for a local integration test. It assumes a Next.js renderer on port 3000 and FastAPI on port 8000. The tests substitute loopback ports.
+[guest-cache.conf](guest-cache.conf) is an optional NGINX include for the `http` block. With both demo servers running, [the sample post](http://localhost:8080/posts/42) goes to the FastAPI HTML fixture on port 3010. Other paths, including the UI and the follow form, go to Next.js on port 3000. [Next.js rewrites](../next.config.mjs) forward `/authors/7/follow` to FastAPI at `/api/authors/7/follow`. The automated proxy tests use temporary listeners and a separate cache directory.
 
 The demo uses only `session` for cookie authentication. A session or Authorization header bypasses both lookup and storage. A guest with `_ga` shares the anonymous page. NGINX strips incidental cookies before a shared render. If another cookie starts controlling access or personalization, add it to both the proxy and the API rules.
 
@@ -59,7 +59,8 @@ The API opts in by post ID. A renderer checks the final HTML independently befor
 
 | Guest HTML | X-Guest-Cache | Shared freshness |
 | --- | --- | --- |
-| Post with a loaded thread, including an empty one | `complete` | `s-maxage=60` |
+| Original post with a loaded thread, including an empty one | `complete` | `s-maxage=60` |
+| Retry URL with a loaded thread | `complete` | `s-maxage=5` |
 | Public post with unavailable comments | `shell` | `s-maxage=5` |
 | Signed-in, unauthorized, incomplete or error response | No marker | `private, no-store` |
 

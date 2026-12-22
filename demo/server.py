@@ -74,7 +74,7 @@ async def demo_profile(request: Request):
 
 @app.get("/")
 async def health():
-    return {"status": "ok", "web": "http://127.0.0.1:3011/"}
+    return {"status": "ok", "web": "http://127.0.0.1:3000/"}
 
 
 @app.post("/reset-follow")

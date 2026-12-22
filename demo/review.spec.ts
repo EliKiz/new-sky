@@ -1,5 +1,14 @@
 import { expect, test, type Page } from "@playwright/test";
 
+test("the browser tab uses the New Sky favicon", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator('link[rel="icon"][href^="/favicon.ico"]').first()).toBeAttached();
+  const icon = await page.request.get("/favicon.ico");
+  expect(icon.status()).toBe(200);
+  expect(icon.headers()["content-type"]).toMatch(/^image\//);
+  expect((await icon.body()).subarray(0, 4)).toEqual(Buffer.from([0, 0, 1, 0]));
+});
+
 test("the rendered feed follows the SQL selection and hides drafts", async ({ page }) => {
   await page.goto("/");
   const posts = page.locator("article small");
